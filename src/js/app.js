@@ -22,7 +22,7 @@
       // multi: Shift+누름으로 함께 고른 요소들(둘 이상일 때만 채움). sel은 그중 마지막에 고른 것
       secShow: { text: true, dim: true, util: true }, // 가로 단면에 얹는 정보: 텍스트(모든 글자) · 치수 · 지하시설물
       max: null, // 크게 보는 화면: '2d' | '3d' | 'sec' | null
-      layers: { buildings: true, trees: true, furniture: true, utilities: false, shadows: false, labels: true, underlay: true, ctx: true, parcels: true },
+      layers: { buildings: true, trees: true, furniture: true, utilities: false, shadows: false, labels: true, underlay: true, ctx: true, parcels: true, yard: true },
       ctxMode: 'fac', // 현황 건물 표현: 'fac' 입면(추정) · 'gray' 단색 · 'use' 용도 · 'floor' 층수 · 'age' 건축 연도 · 'est' 높이 근거
       under3d: true, drawRoad: null, snap: null, tab: 'props', view: 'split', mview: '2d', sheet: false,
       traffic: { on: false, ped: 0.4, car: 0.4, pm: true, pmd: 0.4 }, // 3D의 사람·차량(처음에는 꺼짐)과 밀도. pm: 자전거도로의 자전거·킥보드(개인형 이동장치)
@@ -303,6 +303,7 @@
     const st = this.state, P = this.P, D = this.D;
     D.ctxData = this.ctxData();
     D.ctxV = UDS.Ctx ? UDS.Ctx.vis(P, D, D.ctxData) : null;
+    if (UDS.Yard) UDS.Yard.attach(this, P, D); // 현황 건물 주변 외부공간(추정)
     if (st.secRoadId && !P.roads.some((r) => r.id === st.secRoadId)) { st.secRoadId = P.roads[0] ? P.roads[0].id : null; st.secS = null; st.selSeg = null; st.selUtil = null; }
     if (!st.secRoadId && P.roads[0]) st.secRoadId = P.roads[0].id;
     const alive = (t) => !!t && (t.type === 'road' ? P.roads.some((r) => r.id === t.id)

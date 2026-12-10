@@ -1056,11 +1056,12 @@ void main(){
     ground.tag('site');
     ground.flat([[0, 0], [P.site.w, 0], [P.site.w, P.site.h], [0, P.site.h]], 0.0, C.PAL.site, null);
     ground.tag('lot');
+    const yv = D.yard && layers.yard !== false ? D.yard : null; // 외부공간(현황 추정)
     D.lots.forEach((l) => {
       const u = C.USES[l.use] || C.USES.res;
       const col = u.open ? (l.use === 'park' || l.use === 'green' ? C.PAL.grass : l.use === 'parking' ? '#C4BFB8' : U.shade(u.color, 0.1)) : U.shade(u.color, 0.7);
       ground.flat(l.poly, 0.03, col, pick({ type: 'lot', id: l.id }));
-      edges.poly2(l.poly, 0.3, true);
+      if (!(yv && l.use === 'vacant' && yv.blocks.has(l.blockId))) edges.poly2(l.poly, 0.3, true); // 외부공간을 그린 가구의 가상 획지 선은 뺌
     });
     ground.tag('park');
     D.parkFeat.forEach((f) => {
@@ -1070,6 +1071,16 @@ void main(){
       else if (f.type === 'path') ground.strip(f.pts, f.w, 0.08, C.PAL.path);
       else if (f.type === 'stall') edges.poly2(f.pts, 0.3, false);
     });
+    if (yv) {
+      ground.tag('yard');
+      const K = UDS.Yard.KIND;
+      yv.polys.forEach((q) => ground.flat(q.pts, 0.045, K[q.k].c3, pick({ type: 'block', id: q.b })));
+      yv.stalls.forEach((s) => {
+        const R = s.R, o = s.o, side = o < 0 ? [0, 1, 2, 3] : [(o + 1) % 4, (o + 2) % 4, (o + 3) % 4];
+        side.forEach((k) => ground.strip([R[k], R[(k + 1) % 4]], 0.12, 0.05, '#F1F0EC'));
+        if (line) edges.poly2(R, 0.3, true);
+      });
+    }
     D.blocks.forEach((b) => edges.poly2(b.poly, 0.32, true));
     // 수공간(획지·공원 위, 도로 아래: 도로가 지나면 다리). 하천은 깊이만큼 땅속으로(호안 벽과 수면), 연못과 내보내기는 지면에
     ground.tag('water');
@@ -1213,7 +1224,7 @@ void main(){
     treeSh.tag('tree'); solid.tag('tree'); leaf.tag('tree');
     if (layers.trees) D.trees.forEach((t, i) => {
       const sp = C.TREES[t.species] || C.TREES.zelkova;
-      const pk = t.kind === 'free' ? pick({ type: 'object', id: t.id }) : t.key ? pick({ type: 'tree', id: t.key }) : [0, 0, 0];
+      const pk = t.kind === 'free' ? pick({ type: 'object', id: t.id }) : t.kind === 'yard' ? pick({ type: 'block', id: t.blockId }) : t.key ? pick({ type: 'tree', id: t.key }) : [0, 0, 0];
       const rnd = U.rng(Math.floor(t.x * 13 + t.y * 7));
       const sc = 0.85 + rnd() * 0.3;
       const h = sp.height * sc, cr = (sp.crown / 2) * sc, clear = sp.clear;
@@ -1727,8 +1738,12 @@ void main(){
     const shadows = !line && app.state.layers.shadows && sky.shadows;
     // 사람·차량(켜져 있을 때만)
     const tr = this.aprog && app.traffic && app.state.traffic && app.state.traffic.on && app.traffic.ready ? app.traffic : null;
-    const hasAgents = !!tr;
-    if (tr) this._uploadAgents(tr.fill(e, (this.cssH || 600) / (2 * Math.tan(this.cam.fov / 2))));
+    const ycars = app.D && app.D.yard && app.state.layers.yard !== false ? app.D.yard.cars : null; // 외부공간의 주차 차량(늘 보임)
+    let agB = null;
+    if (tr) { tr.yardCars = ycars; agB = tr.fill(e, (this.cssH || 600) / (2 * Math.tan(this.cam.fov / 2))); }
+    else if (this.aprog && ycars && ycars.length && UDS.Traffic && UDS.Traffic.parked) { if (this._ycK !== ycars) { this._ycB = UDS.Traffic.parked(this._ycB, ycars); this._ycK = ycars; } agB = this._ycB; }
+    const hasAgents = !!agB;
+    if (agB) this._uploadAgents(agB);
     let shadowTex = this.shTex;
     if (shadows) {
       gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS); gl.depthMask(true);

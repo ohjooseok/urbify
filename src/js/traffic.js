@@ -1022,6 +1022,7 @@
       const type = s.r3 < 0.3 ? 'suv' : s.r3 < 0.45 ? 'compact' : 'sedan', kd = KIND[type];
       carInst(B, type, TMP[0], TMP[1], TMP[2] * s.dir, TMP[3] * s.dir, s.col, kd.len, kd.wid);
     }
+    if (this.yardCars) parkedInto(B, this.yardCars);
     for (i = 0; i < peds.length; i++) {
       const p = peds[i];
       this._pedPos(p, TMP);
@@ -1040,5 +1041,20 @@
   };
   Tp.counts = function () { return { cars: this.cars.length, peds: this.peds.length, pms: this.pms.length }; };
 
+  /* 외부공간(현황 추정) 주차면의 차: 사람·차량을 꺼 두어도 3D에 늘 보인다 */
+  function parkedInto(B, cars) {
+    const pal = (UDS.Fig && UDS.Fig.CAR_COLORS) || COAT;
+    for (let i = 0; i < cars.length; i++) {
+      const c = cars[i], kd = KIND[c.type] || KIND.sedan;
+      if (!c.col) c.col = rgb(pal[c.ci % pal.length]);
+      carInst(B, c.type, c.x, c.y, c.dx, c.dy, c.col, kd.len, kd.wid);
+    }
+  }
+  Traffic.parked = function (B, cars) {
+    B = B || { box: new Float32Array(N16 * 1024), cyl: new Float32Array(N16 * 1024), sph: new Float32Array(N16 * 64), nBox: 0, nCyl: 0, nSph: 0 };
+    B.nBox = 0; B.nCyl = 0; B.nSph = 0;
+    parkedInto(B, cars);
+    return B;
+  };
   UDS.Traffic = Traffic;
 })(typeof window !== 'undefined' ? window : globalThis);

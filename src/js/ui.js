@@ -317,7 +317,7 @@
   const layerRows = () => {
     const rows = [['buildings', '건물'], ['trees', '수목'], ['furniture', '가로시설물·가로등·전주'], ['shadows', '그림자(채색에서만)'], ['labels', '글자(도로·용도 이름, 평면)'], ['utilities', '지하시설(평면에 표시, 3D는 투시)']];
     if (app.underlay) rows.push(['underlay', '지도 밑그림 겹쳐 보기(평면)']);
-    if (app.ctxData()) { rows.push(['ctx', '현황 건물(실제 지역)']); if (app.ctxData().par.length) rows.push(['parcels', '지적(필지 경계·지목)']); }
+    if (app.ctxData()) { rows.push(['ctx', '현황 건물(실제 지역)']); rows.push(['yard', '외부공간(추정: 주차·광장·조경)']); if (app.ctxData().par.length) rows.push(['parcels', '지적(필지 경계·지목)']); }
     return rows;
   };
   const swb = (act, arg, on, label) => `<button class="psw sm" role="switch" aria-checked="${on ? 'true' : 'false'}" data-act="${act}"${arg ? ` data-arg="${arg}"` : ''} aria-label="${label}"><i></i></button>`;
@@ -1491,7 +1491,7 @@
     const L = app.state.layers;
     const rows = [['buildings', '건물'], ['trees', '수목'], ['furniture', '가로시설물·가로등·전주'], ['shadows', '그림자(채색에서만)'], ['labels', '글자(도로·용도 이름, 평면)'], ['utilities', '지하시설(평면에 표시, 3D는 투시)']];
     if (app.underlay) rows.push(['underlay', '지도 밑그림 겹쳐 보기(평면)']);
-    if (app.ctxData()) { rows.push(['ctx', '현황 건물(실제 지역)']); if (app.ctxData().par.length) rows.push(['parcels', '지적(필지 경계·지목)']); }
+    if (app.ctxData()) { rows.push(['ctx', '현황 건물(실제 지역)']); rows.push(['yard', '외부공간(추정: 주차·광장·조경)']); if (app.ctxData().par.length) rows.push(['parcels', '지적(필지 경계·지목)']); }
     ui.pop(anchor, '<div class="pt2">보이는 요소</div>' + rows.map(([k, n]) => `<label class="lyr"><input type="checkbox" data-layer="${k}"${L[k] ? ' checked' : ''}><span>${n}</span></label>`).join(''), 'narrow');
   }
   /* 프로젝트 메뉴: 새로 만들기·열기·저장 / 내보내기 / 초기화·전체 지우기. 계획 전체에 걸친 일은 모두 여기에 모은다 */
@@ -1557,7 +1557,7 @@
   function morePop(anchor) {
     const L = app.state.layers;
     const rows = [['buildings', '건물'], ['trees', '수목'], ['furniture', '가로시설물'], ['shadows', '그림자'], ['labels', '글자'], ['utilities', '지하시설']];
-    if (app.ctxData()) { rows.push(['ctx', '현황 건물']); if (app.ctxData().par.length) rows.push(['parcels', '지적']); }
+    if (app.ctxData()) { rows.push(['ctx', '현황 건물']); rows.push(['yard', '외부공간(추정)']); if (app.ctxData().par.length) rows.push(['parcels', '지적']); }
     if (app.underlay) rows.push(['underlay', '지도 밑그림']);
     const it = (act, ic, name) => `<button class="mi" data-act="${act}">${icon(ic, 16)}<span><b>${name}</b></span></button>`;
     ui.pop(anchor, '<div class="pt2">보이는 요소</div><div class="grid2">' + rows.map(([k, n]) => `<label class="lyr"><input type="checkbox" data-layer="${k}"${L[k] ? ' checked' : ''}><span>${n}</span></label>`).join('') + '</div><hr>' +
@@ -2311,7 +2311,7 @@
       const ri = e.target.closest && e.target.closest('[data-act-input="bldrot"]');
       if (ri) { const v = parseFloat(ri.value); app.bldXform(ri.dataset.arg, 'rotset', isFinite(v) ? v : 0); return; }
       const ly = e.target.closest('[data-layer]');
-      if (ly) { app.state.layers[ly.dataset.layer] = ly.checked; ui.top(); app.rebuild3d(); app.invalidate(7); return; }
+      if (ly) { app.state.layers[ly.dataset.layer] = ly.checked; if (ly.dataset.layer === 'yard') app.derive(); ui.top(); app.rebuild3d(); app.invalidate(7); return; } // 외부공간: 수목·이름표까지 다시 계산
       const ss = e.target.closest('[data-secshow]');
       if (ss) { setSecShow(ss.dataset.secshow, ss.checked); return; }
       if (e.target.classList && e.target.classList.contains('palsp')) { app.state.treeSpecies = e.target.value; if (e.target.closest('#pop')) ui.closePop(); app.setTool('place', 'tree'); }
