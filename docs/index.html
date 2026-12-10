@@ -6367,7 +6367,7 @@ kbd{font:inherit;font-size:11.5px;padding:1px 6px;border-radius:5px;background:v
   'use strict';
   const UDS = G.UDS, U = UDS.U;
   const Y = (UDS.Yard = {});
-  Y.VER = 1;
+  Y.VER = 3;
   const H = 0.5; // 격자 칸(m)
   const SW = 2.5, SL = 5.0, AIS = 6.0, PL = 6.0; // 주차면 너비·길이, 직각주차 통로, 세로(평행) 주차면 길이
   const NS = Math.round(SW / H), NL = Math.round(SL / H), NA = Math.round(AIS / H), NP = Math.round(PL / H);
@@ -6384,6 +6384,11 @@ kbd{font:inherit;font-size:11.5px;padding:1px 6px;border-radius:5px;background:v
   Y.JIT = 10;
   const GROUP = { apt: 18, pub: 22 }; // 이 거리(m) 안의 같은 유형 건물은 한 필지(단지·학교)
   const OCC = { shop: 0.8, multi: 0.75, house: 0.6, apt: 0.7, office: 0.75, pub: 0.5, shed: 0.6, none: 0.5 }; // 주차면에 차가 있을 몫
+  // 건물(묶음)에서 마당이 닿는 폭(m): k×√건축면적을 [최소, 최대]로 자른다. 띄엄띄엄한 외곽에서 가구 전체가 한 건물의 마당이 되지 않게
+  const REACH = { house: [0.5, 4, 9], multi: [0.4, 4, 9], shop: [0.4, 4, 10], office: [0.5, 6, 20], apt: [0.45, 10, 30], pub: [0.8, 10, 45], shed: [0.5, 6, 20] };
+  // 필지 밖에 남은 땅: GAP_PV㎡ 이하이거나 평균 폭 GAP_W m 이하면 마당·통로, EMPTY_MAX㎡까지는 건물 없는 필지(주차장·쉼터), 더 넓으면 비워 둔다(농지·공터일 수 있음)
+  const GAP_PV = 250, GAP_W = 2.5, EMPTY_MAX = 1500;
+  const CAR_MAX = 3000, TREE_MAX = 2500; // 대상지 전체의 주차 차량·마당 수목 상한(넘으면 고르게 덜어 낸다)
   const SPECIES = { house: ['chionanthus', 'cherry', 'pine', 'zelkova'], apt: ['zelkova', 'cherry', 'pine', 'chionanthus'], pub: ['zelkova', 'ginkgo', 'cherry'], none: ['zelkova', 'cherry'] };
   const SPEC0 = ['chionanthus', 'zelkova', 'cherry'];
 
@@ -6392,6 +6397,15 @@ kbd{font:inherit;font-size:11.5px;padding:1px 6px;border-radius:5px;background:v
   const ccw = (P) => (U.polyArea(P) < 0 ? P.slice().reverse() : P);
   const ring = (P) => { const r = P.map((p) => [p[0], p[1]]); r.push([P[0][0], P[0][1]]); return r; };
   const open = (R) => { const r = R.slice(0, -1); return r.length >= 3 ? r : null; };
+  /* 다각형 연산 전에 좌표를 q(m) 격자에 맞추고 겹친 점·일직선 점을 뺀다 */
+  let SNAP = 0.01;
+  const snap = (P) => { const k = 1 / SNAP, q = U.cleanPoly(P.map((p) => [Math.round(p[0] * k) / k, Math.round(p[1] * k) / k]), SNAP / 2); return q.length >= 3 && Math.abs(U.polyArea(q)) > SNAP ? q : null; };
+  const snapMP = (mp) => mp.map((poly) => poly.map((r) => { const o = open(r); const q = o && snap(o); return q ? ring(q) : null; })).filter((poly) => poly[0]).map((poly) => poly.filter(Boolean));
+  /* 실패하면 좌표를 더 굵게 맞춰 한 번 더 */
+  function tryPC(fn) {
+    for (const q of [0.01, 0.05]) { SNAP = q; try { const r = fn(); SNAP = 0.01; return r; } catch (e) { /* 다음 */ } }
+    SNAP = 0.01; return null;
+  }
 
   /* ---------- 유형: 입면 추정(facade.js)의 7가지. 없으면 용도·층수·넓이로 ---------- */
   function typeOf(b, fac) {
@@ -6459,9 +6473,35 @@ kbd{font:inherit;font-size:11.5px;padding:1px 6px;border-radius:5px;background:v
   function bboxOf(rings) { return U.polyBounds([].concat(...rings)); }
   const bbGap = (a, b) => Math.max(0, a.minx - b.maxx, b.minx - a.maxx, a.miny - b.maxy, b.miny - a.maxy);
 
-  /* R(구멍 없는 다각형) 안의 건물들을 묶고 필지로 가른다. 반환 [{ poly, site }] (site가 null이면 건물 없는 땅) */
-  function parcelsIn(R, blds) {
-    if (!blds.length) return [{ poly: R, site: null }];
+  const perim = (P) => { let s = 0; for (let i = 0; i < P.length; i++) s += U.dist(P[i], P[(i + 1) % P.length]); return s; };
+  function hull(pts) { // 볼록 껍질(반시계)
+    const p = pts.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    if (p.length < 3) return p;
+    const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+    const lo = [], up = [];
+    for (const q of p) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
+    for (let i = p.length - 1; i >= 0; i--) { const q = p[i]; while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); }
+    lo.pop(); up.pop();
+    return lo.concat(up);
+  }
+  const reachOf = (s) => { const q = REACH[s.t] || REACH.house; return U.clamp(q[0] * Math.sqrt(Math.max(1, s.a)), q[1], q[2]); };
+  /* 건물(묶음)의 둘레 폭: 건물 축(껍질의 가장 긴 변) 방향 네모로 폭만큼 키운 볼록 다각형 */
+  function bufOf(s) {
+    const r = reachOf(s), H0 = hull([].concat(...s.rings));
+    if (H0.length < 3) return null;
+    let k0 = 0, L0 = 0;
+    for (let k = 0; k < H0.length; k++) { const L = U.dist(H0[k], H0[(k + 1) % H0.length]); if (L > L0) { L0 = L; k0 = k; } }
+    const u = U.norm(U.sub(H0[(k0 + 1) % H0.length], H0[k0])), v = U.perpL(u);
+    const off = [[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([a, b]) => [(u[0] * a + v[0] * b) * r, (u[1] * a + v[1] * b) * r]);
+    const q = hull([].concat(...H0.map((p) => off.map((d) => [p[0] + d[0], p[1] + d[1]]))));
+    return q.length >= 3 ? q : null;
+  }
+
+  /* R(구멍 없는 다각형) 안의 건물을 묶어 필지로 나눈다. 묶음마다 둘레 폭 안의 땅을 갖고, 두 묶음의 폭이 겹치는 곳만 두 건물 사이
+     한가운데 선(가장 가까운 두 점의 중점)으로 가른다. 남의 건물 자리는 빼고 제 건물 자리는 늘 제 필지에 둔다.
+     반환 [{ poly, site }]: 구멍 없는 조각마다 하나(제 건물이 든 조각만). 어느 필지에도 들지 않은 땅은 부르는 쪽에서 남은 땅으로 다룬다 */
+  function parcelsIn(R, blds, pcx) {
+    if (!blds.length) return [];
     // 묶기(같은 유형의 아파트·학교가 가까우면)
     const par = blds.map((b, i) => i), find = (i) => (par[i] === i ? i : (par[i] = find(par[i])));
     const bbs = blds.map((b) => bboxOf(b.rings));
@@ -6472,37 +6512,46 @@ kbd{font:inherit;font-size:11.5px;padding:1px 6px;border-radius:5px;background:v
     const sites = new Map();
     blds.forEach((b, i) => { const k = find(i); if (!sites.has(k)) sites.set(k, { blds: [], rings: [], holes: [], t: b.t, a: 0 }); const s = sites.get(k); s.blds.push(b); s.rings.push(...b.rings); s.holes.push(...b.holes); s.a += b.a; });
     const S = Array.from(sites.values());
-    S.forEach((s) => { s.bb = bboxOf(s.rings); s.c = [(s.bb.minx + s.bb.maxx) / 2, (s.bb.miny + s.bb.maxy) / 2]; });
-    if (S.length === 1) return [{ poly: R, site: S[0] }];
-    // 이웃 쌍마다 가장 가까운 두 점의 한가운데를 지나는 선(두 벽의 중간). 붙은 건물은 맞닿은 점에서 중심을 잇는 방향으로
-    const cut = S.map(() => []);
-    for (let i = 0; i < S.length; i++) for (let j = i + 1; j < S.length; j++) {
-      const cp = closest(S[i].rings, S[j].rings);
-      let n, m;
-      if (cp.d > 0.05) { n = U.norm(U.sub(cp.p, cp.q)); m = U.mid(cp.p, cp.q); }
-      else { n = U.norm(U.sub(S[i].c, S[j].c)); m = cp.p; }
-      if (!isFinite(n[0])) continue;
-      cut[i].push([m, n]); cut[j].push([m, [-n[0], -n[1]]]);
-    }
+    S.forEach((s) => {
+      s.bb = bboxOf(s.rings); s.c = [(s.bb.minx + s.bb.maxx) / 2, (s.bb.miny + s.bb.maxy) / 2];
+      s.buf = bufOf(s); s.bbb = s.buf ? U.polyBounds(s.buf) : s.bb;
+      s.ip = s.blds.map((b) => U.interiorPoint(b.rings[0])); // 건물마다 안쪽의 한 점(조각에 제 건물이 들었는지 볼 때)
+    });
     const out = [];
     S.forEach((s, i) => {
-      let P = R;
-      for (const [m, n] of cut[i]) { P = U.clipHalfPlane(P, m, n); if (P.length < 3) break; }
-      if (P.length >= 3 && Math.abs(U.polyArea(P)) > 2) out.push({ poly: ccw(P), site: s });
+      if (!s.buf) return;
+      const lose = [], foot = []; let guard = false;
+      S.forEach((o, j) => {
+        if (j === i || bbGap(s.bbb, o.bbb) > 0) return;
+        if (bbGap(s.bbb, o.bb) <= 0) o.rings.forEach((rg) => foot.push(rg)); // 남의 건물 자리
+        if (!o.buf) return;
+        const cp = closest(s.rings, o.rings);
+        let n, m;
+        if (cp.d > 0.05) { n = U.norm(U.sub(cp.q, cp.p)); m = U.mid(cp.p, cp.q); } else { n = U.norm(U.sub(o.c, s.c)); m = cp.p; }
+        if (!isFinite(n[0])) return;
+        const h = U.clipHalfPlane(o.buf, m, n); // o의 폭 가운데 o 쪽 반
+        if (h.length < 3) return;
+        lose.push(h);
+        if (!guard) { const hb = U.polyBounds(h); guard = s.blds.some((b) => bbGap(hb, b.bb) <= 0); }
+      });
+      const mp = tryPC(() => {
+        const r0 = snap(R), b0 = snap(s.buf); if (!r0 || !b0) return null;
+        let c = pcx.intersection([ring(r0)], [ring(b0)]);
+        const sub = lose.concat(foot).map(snap).filter(Boolean).map((q) => [ring(q)]);
+        if (c.length && sub.length) c = pcx.difference(c, ...sub);
+        if (guard) { // 나눔선이 제 건물을 지나면 건물 자리를 되돌려 놓는다(대상 땅 R 안에서)
+          const own = s.rings.map(snap).filter(Boolean).map((q) => [ring(q)]);
+          if (own.length) c = pcx.intersection(pcx.union(c, ...own), [ring(r0)]);
+        }
+        return snapMP(c);
+      });
+      if (!mp) return;
+      toPolys(mp).forEach((q) => { if (Math.abs(U.polyArea(q)) > 2 && s.ip.some((p) => U.pointInPoly(p, q))) out.push({ poly: ccw(q), site: s }); });
     });
     return out;
   }
 
   /* ---------- 필지 한 곳: 격자 ---------- */
-  // 다각형 안 판정(배열, 반직선)
-  function pip(x, y, P) {
-    let c = false;
-    for (let i = 0, j = P.length - 1; i < P.length; j = i++) {
-      const a = P[i], b = P[j];
-      if ((a[1] > y) !== (b[1] > y) && x < ((b[0] - a[0]) * (y - a[1])) / (b[1] - a[1]) + a[0]) c = !c;
-    }
-    return c;
-  }
   function segD(x, y, a, b) {
     const dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy;
     let t = L > 0 ? ((x - a[0]) * dx + (y - a[1]) * dy) / L : 0; t = t < 0 ? 0 : t > 1 ? 1 : t;
@@ -6543,17 +6592,38 @@ kbd{font:inherit;font-size:11.5px;padding:1px 6px;border-radius:5px;background:v
       side.push([a, b, ny > 0.5 ? 0 : nx < -0.5 ? 1 : nx > 0.5 ? 2 : 3, k]);
     }
     const dK = [0, 1, 2, 3].map(() => new Float32Array(N).fill(99));
-    for (let j = 0; j < nv; j++) {
-      const y = v0 + (j + 0.5) * H;
-      for (let i = 0; i < nu; i++) {
-        const x = u0 + (i + 0.5) * H, c = j * nu + i;
-        if (!pip(x, y, Q)) continue;
-        inside[c] = 1;
-        for (let r = 0; r < rings.length; r++) { const b = rbb[r]; if (x >= b.minx && x <= b.maxx && y >= b.miny && y <= b.maxy && pip(x, y, rings[r])) { bld[c] = 1; break; } }
-        if (bld[c] && holes.length) for (const h of holes) if (pip(x, y, h)) { bld[c] = 0; break; }
-        let d = 99;
-        for (const s of side) { const e = segD(x, y, s[0], s[1]); if (e < d) d = e; if (e < dK[s[2]][c]) dK[s[2]][c] = e; }
-        dE[c] = d;
+    dE.fill(99);
+    // 안쪽 칸: 줄마다 가로지르는 점을 구해 그 사이를 채운다(칸 중심이 짝홀 규칙으로 안에 들면)
+    // dst[c] = val (mask가 있으면 mask[c]인 칸만), 줄 j0~j1
+    const fillRows = (Rg, dst, val, mask, j0, j1) => {
+      for (let j = j0; j <= j1; j++) {
+        const y = v0 + (j + 0.5) * H, xs = [];
+        for (let k = 0, n = Rg.length; k < n; k++) { const a = Rg[k], b = Rg[(k + 1) % n]; if ((a[1] > y) !== (b[1] > y)) xs.push(a[0] + ((y - a[1]) * (b[0] - a[0])) / (b[1] - a[1])); }
+        xs.sort((p, q) => p - q);
+        for (let m = 0; m + 1 < xs.length; m += 2) {
+          const iA = Math.max(0, Math.ceil((xs[m] - u0) / H - 0.5)), iB = Math.min(nu - 1, Math.ceil((xs[m + 1] - u0) / H - 0.5) - 1);
+          for (let i = iA, c = j * nu + iA; i <= iB; i++, c++) if (!mask || mask[c]) dst[c] = val;
+        }
+      }
+    };
+    const rowsOf = (bb) => [Math.max(0, Math.floor((bb.miny - v0) / H - 0.5)), Math.min(nv - 1, Math.ceil((bb.maxy - v0) / H - 0.5))];
+    fillRows(Q, inside, 1, null, 0, nv - 1);
+    rings.forEach((r, k) => { const [j0, j1] = rowsOf(rbb[k]); fillRows(r, bld, 1, inside, j0, j1); });
+    holes.forEach((h) => { const [j0, j1] = rowsOf(U.polyBounds(h)); fillRows(h, bld, 0, inside, j0, j1); });
+    // 옆·뒤 경계까지 거리: 띠 폭(최대 3m)을 가늠하는 데만 쓰므로 DMAX 안쪽만 잰다(그 밖은 99)
+    const DMAX = 3.6;
+    for (const s of side) {
+      const a = s[0], b = s[1], dk = dK[s[2]];
+      const i0 = Math.max(0, Math.floor((Math.min(a[0], b[0]) - DMAX - u0) / H)), i1 = Math.min(nu - 1, Math.floor((Math.max(a[0], b[0]) + DMAX - u0) / H));
+      const j0 = Math.max(0, Math.floor((Math.min(a[1], b[1]) - DMAX - v0) / H)), j1 = Math.min(nv - 1, Math.floor((Math.max(a[1], b[1]) + DMAX - v0) / H));
+      for (let j = j0; j <= j1; j++) {
+        const y = v0 + (j + 0.5) * H;
+        for (let i = i0, c = j * nu + i0; i <= i1; i++, c++) {
+          if (!inside[c]) continue;
+          const e = segD(u0 + (i + 0.5) * H, y, a, b);
+          if (e < dE[c]) dE[c] = e;
+          if (e < dk[c]) dk[c] = e;
+        }
       }
     }
     // 앞마당 깊이: 열마다 가장 앞의 건물 칸
@@ -6710,17 +6780,24 @@ kbd{font:inherit;font-size:11.5px;padding:1px 6px;border-radius:5px;background:v
     for (let c = 0; c < g.N; c++) dS[c] = Math.min(g.dK[0][c], g.dK[one][c]);
     g.dS = dS;
   }
-  function greenCells(g, pkMask, w, vt, frontG) {
-    let n = 0;
-    for (let j = 0; j < g.nv; j++) {
-      const v = g.v0 + (j + 0.5) * H;
-      for (let i = 0; i < g.nu; i++) {
-        const c = j * g.nu + i;
-        if (!g.inside[c] || g.bld[c] || pkMask[c]) continue;
-        if (g.dS[c] < w || v >= vt || (frontG && j < g.sMin)) n++;
+  /* 조경 칸 수 세기: 띠 폭 W·앞마당 F가 같으면 줄마다 센 값을 두고, 뒷마당 선 V만 바뀔 때는 뒤쪽 줄의 합으로 바로 센다 */
+  function greenCounter(g, pkMask) {
+    let key = '', tot = 0, suf = null;
+    return (W, V, F) => {
+      const k = W + '|' + F;
+      if (k !== key) {
+        key = k; tot = 0; suf = new Int32Array(g.nv + 1);
+        const extra = new Int32Array(g.nv);
+        for (let j = 0; j < g.nv; j++) for (let i = 0, c = j * g.nu; i < g.nu; i++, c++) {
+          if (!g.inside[c] || g.bld[c] || pkMask[c]) continue;
+          if (g.dS[c] < W || (F && j < g.sMin)) tot++; else extra[j]++;
+        }
+        for (let j = g.nv - 1; j >= 0; j--) suf[j] = suf[j + 1] + extra[j];
       }
-    }
-    return n;
+      if (!isFinite(V)) return tot;
+      const j0 = Math.max(0, Math.ceil((V - g.v0) / H - 0.5));
+      return tot + (j0 < g.nv ? suf[j0] : 0);
+    };
   }
   function greenPlan(g, pkMask, need, t) {
     const wMax = t === 'apt' || t === 'pub' || t === 'none' ? 3 : t === 'house' ? 2 : 1.5;
@@ -6732,9 +6809,10 @@ kbd{font:inherit;font-size:11.5px;padding:1px 6px;border-radius:5px;background:v
     else { for (let x = H; x <= wMax; x += H) steps.push(['w', x]); for (let v = vmax - H; v > g.v0; v -= H) steps.push(['v', v]); }
     // 뒷마당은 건물 뒤까지만(건물 앞을 넘지 않게): 앞마당 깊이의 가장 큰 값보다 뒤
     let vbMax = 0; for (let i = 0; i < g.nu; i++) if (g.vb[i] < 32767) vbMax = Math.max(vbMax, g.v0 + g.vb[i] * H);
+    const greenCells = greenCounter(g, pkMask);
     for (const [k, x] of steps) {
       const W2 = k === 'w' ? x : w, V2 = k === 'v' ? Math.max(x, t === 'house' || !vbMax ? x : vbMax) : vt, F2 = k === 'f' ? true : frontG;
-      const m = greenCells(g, pkMask, W2, V2, F2);
+      const m = greenCells(W2, V2, F2);
       if (m > n) { w = W2; vt = V2; frontG = F2; n = m; }
       if (n >= need) break;
     }
@@ -6764,37 +6842,66 @@ kbd{font:inherit;font-size:11.5px;padding:1px 6px;border-radius:5px;background:v
     return { pk, pkMask, gp, plaza, cnt, nStall: pk.reduce((s, p) => s + p.stalls.length, 0) };
   }
 
-  /* ---------- 필지 한 곳 그리기 자료 ---------- */
+  /* ---------- 필지 한 곳 그리기 자료 ----------
+     갈래(주차·조경·광장·마당)는 서로 겹치지 않게 다각형 연산으로 나눈다: 체크박스로 하나를 끄면 그 자리가 빈 바탕으로 보인다.
+     polys: { k, o(바깥 고리), h(구멍들), f(3D용 구멍 없는 조각) } */
+  function pushMP(out, k, mp, blkId) {
+    mp.forEach((poly) => {
+      const o = open(poly[0]); if (!o || Math.abs(U.polyArea(o)) < 0.05) return;
+      const h = poly.slice(1).map(open).filter((q) => q && Math.abs(U.polyArea(q)) > 0.01);
+      out.polys.push({ k, o: ccw(o), h, f: h.length ? toPolys([poly]) : [ccw(o)], b: blkId });
+    });
+  }
   function draw(g, L, t, out, rnd, blkId) {
-    const P = g.P, polys = out.polys;
-    const band = L.gp.w > 0;
-    polys.push({ k: band ? 'gr' : 'pv', pts: P, b: blkId });
+    const P = g.P, pc = PC();
+    const rects = L.pk.map((p) => cellRect(g, ...p.rect));
+    const ok = tryPC(() => { const tmp = { polys: [] }; split(g, L, P, pc, rects, tmp, blkId); return tmp; });
+    if (ok) ok.polys.forEach((q) => out.polys.push(q));
+    else { // 다각형 연산이 끝내 실패한 필지: 겹쳐 그리기(마당 위에 광장·조경·주차)
+      out.polys.push({ k: 'pv', o: P, h: [], f: [P], b: blkId });
+      if (isFinite(L.gp.vt)) { const q = U.clipHalfPlane(P, wpt(g, 0, L.gp.vt), g.F.v); if (q.length >= 3) out.polys.push({ k: 'gr', o: q, h: [], f: [q], b: blkId }); }
+      rects.forEach((r) => { const q = ccw(r); out.polys.push({ k: 'pk', o: q, h: [], f: [q], b: blkId }); });
+    }
+    const inner = ok ? ok.inner : null;
+    drawRest(g, L, t, out, rnd, blkId, inner);
+  }
+  function split(g, L, P0, pc, rects0, out, blkId) {
+    const P = snap(P0); if (!P) return;
+    const R = (q) => { const s2 = snap(q); return s2 ? [ring(s2)] : null; };
+    const rects = rects0.map(R).filter(Boolean);
+    // 조경: 화단 띠(필지 − 안쪽 다각형) ∪ 뒷마당 ∪ (단독주택) 앞마당, 주차는 뺌
+    const gParts = [];
     let inner = null;
-    if (band) {
+    if (L.gp.w > 0) {
       const on = new Set(g.side.filter((s) => g.sel.has(s[2])).map((s) => s[3]));
-      const d = P.map((p, k) => (on.has(k) ? L.gp.w : 0));
-      const o = U.offsetPoly(P, d);
-      if (o && Math.abs(U.polyArea(o.pts)) > 1) { inner = o.pts; polys.push({ k: 'pv', pts: inner, b: blkId }); }
+      const o = U.offsetPoly(P, P.map((p, k) => (on.has(k) ? L.gp.w : 0)));
+      const ri = o && R(o.pts);
+      if (ri) { inner = o.pts; gParts.push(snapMP(pc.difference(R(P), ri))); } else gParts.push([R(P)]);
     }
-    // 앞마당 광장(상가·업무·공공): 앞 변에서 건물 앞까지
-    if (L.plaza && !g.blind) {
-      const s = g.sMin;
-      if (s < 32767 && s >= 2) {
-        let q = U.clipHalfPlane(P, wpt(g, 0, g.v0 + s * H), U.mul(g.F.v, -1));
-        if (inner && q.length >= 3 && isConvex(inner)) for (let k = 0; k < inner.length; k++) { const a = inner[k], b = inner[(k + 1) % inner.length]; q = U.clipHalfPlane(q, a, U.perpL(U.norm(U.sub(b, a)))); if (q.length < 3) break; }
-        if (q.length >= 3) polys.push({ k: 'pz', pts: q, b: blkId });
-      }
+    if (isFinite(L.gp.vt)) { const q = R(U.clipHalfPlane(P, wpt(g, 0, L.gp.vt), g.F.v)); if (q) gParts.push([q]); }
+    const front0 = !g.blind && g.sMin < 32767 && g.sMin >= 2 ? U.clipHalfPlane(P, wpt(g, 0, g.v0 + g.sMin * H), U.mul(g.F.v, -1)) : null;
+    const front = front0 && front0.length >= 3 ? R(front0) : null;
+    if (L.gp.frontG && front) gParts.push([front]);
+    let G = gParts.length ? snapMP(pc.union(...gParts)) : [];
+    if (G.length && rects.length) G = snapMP(pc.difference(G, ...rects));
+    // 광장(상가·업무·공공의 앞마당): 주차·조경은 뺌
+    let Z = [];
+    if (L.plaza && front) {
+      const sub = rects.slice(); if (G.length) sub.push(G);
+      Z = sub.length ? snapMP(pc.difference(front, ...sub)) : [front];
     }
-    // 뒷마당 정원
-    if (isFinite(L.gp.vt)) { const q = U.clipHalfPlane(P, wpt(g, 0, L.gp.vt), g.F.v); if (q.length >= 3) polys.push({ k: 'gr', pts: q, b: blkId }); }
-    if (L.gp.frontG && !g.blind) {
-      const s = g.sMin;
-      if (s < 32767 && s >= 2) { const q = U.clipHalfPlane(P, wpt(g, 0, g.v0 + s * H), U.mul(g.F.v, -1)); if (q.length >= 3) polys.push({ k: 'gr', pts: q, b: blkId }); }
-    }
+    // 마당·통로: 나머지
+    const subV = rects.slice(); if (G.length) subV.push(G); if (Z.length) subV.push(Z);
+    const V = subV.length ? pc.difference(R(P), ...subV) : [R(P)];
+    pushMP(out, 'pv', V, blkId); pushMP(out, 'pz', Z, blkId); pushMP(out, 'gr', G, blkId);
+    rects.forEach((r) => { const q = ccw(open(r[0])); out.polys.push({ k: 'pk', o: q, h: [], f: [q], b: blkId }); });
+    out.inner = inner;
+  }
+  function drawRest(g, L, t, out, rnd, blkId, inner) {
+    const P = g.P;
     // 주차: 바닥과 주차면
     const occ = U.clamp((OCC[t] || 0.6) + (rnd() - 0.5) * 0.2, 0.3, 0.95);
     L.pk.forEach((p) => {
-      polys.push({ k: 'pk', pts: cellRect(g, ...p.rect), b: blkId });
       p.stalls.forEach((s) => {
         const R = cellRect(g, s[0], s[1], s[2], s[3]);
         out.stalls.push({ R, o: s[5] });
@@ -6846,26 +6953,43 @@ kbd{font:inherit;font-size:11.5px;padding:1px 6px;border-radius:5px;background:v
 
   /* ---------- 가구 한 곳 ---------- */
   function buildBlock(blk, R, blds, mix, seed, opt) {
-    const rnd = U.rng(seed);
+    const rnd = U.rng(seed), pcx = PC();
     const out = { polys: [], stalls: [], lines: [], trees: [], cars: [], pcs: [] };
-    // 필지
+    // 필지: 건물(묶음)마다 둘레 폭 안의 땅(R 조각마다)
     const pcs = [];
     R.forEach((Rp) => {
       const inR = blds.filter((b) => U.pointInPoly(b.c, Rp));
-      parcelsIn(Rp, inR).forEach((p) => pcs.push(p));
+      parcelsIn(Rp, inR, pcx).forEach((p) => pcs.push(p));
     });
-    // 바탕(필지 사이 틈까지): 마당
-    R.forEach((Rp) => out.polys.push({ k: 'pv', pts: Rp, b: blk.id }));
+    // 필지 밖에 남은 땅: 좁거나 작으면 마당·통로, EMPTY_MAX까지는 건물 없는 필지, 더 넓으면 비워 둔다
+    let unk = 0;
+    R.forEach((Rp) => {
+      const inR = pcs.filter((p) => U.pointInPoly(U.interiorPoint(p.poly), Rp));
+      const gap = tryPC(() => { const a = snap(Rp); if (!a) return []; const subs = inR.map((p) => snap(p.poly)).filter(Boolean).map((q) => [ring(q)]); return snapMP(subs.length ? pcx.difference([ring(a)], ...subs) : [[ring(a)]]); });
+      if (!gap) return;
+      const pv = [];
+      gap.forEach((poly) => {
+        const o = open(poly[0]); if (!o) return;
+        const hs = poly.slice(1).map(open).filter(Boolean);
+        const A = Math.abs(U.polyArea(o)) - hs.reduce((t, h) => t + Math.abs(U.polyArea(h)), 0);
+        if (A < 0.5) return;
+        const w = (2 * A) / Math.max(1e-6, [o].concat(hs).reduce((t, q) => t + perim(q), 0));
+        if (A <= GAP_PV || w <= GAP_W) pv.push(poly);
+        else if (A <= EMPTY_MAX) toPolys([poly]).forEach((q) => pcs.push({ poly: q, site: null }));
+        else unk += A;
+      });
+      if (pv.length) pushMP(out, 'pv', pv, blk.id);
+    });
     // 격자
     const gs = pcs.map((p) => {
       const t = p.site ? p.site.t : 'none';
       const g = grid(p, blk.edges);
       bandSides(g, t, rnd);
-      return { p, t, g, big: !p.site && Math.abs(U.polyArea(p.poly)) > 2000 };
+      return { p, t, g };
     });
     const A = gs.reduce((s, x) => s + x.g.free, 0) * H * H;
     // 주차: 필지마다 둘 수 있는 면 수(모두 놓아 봄) → 가구 목표를 유형 가중으로 나눔 → 모자라면 여유 있는 곳에
-    const curve = gs.map((x) => (x.big ? [] : stallAreas(parking(x.g, null, x.t))));
+    const curve = gs.map((x) => stallAreas(parking(x.g, null, x.t)));
     const cap = curve.map((c) => c.reduce((s, v) => s + v, 0));
     const needPk = (A * mix.pk) / 100;
     const wPk = gs.map((x) => (Y.PROFILE[x.t] || Y.PROFILE.none)[0] * x.g.free);
@@ -6875,9 +6999,9 @@ kbd{font:inherit;font-size:11.5px;padding:1px 6px;border-radius:5px;background:v
     const L0 = gs.map((x, i) => layout(x.g, x.t, nPk[i], 0));
     const capG = L0.map((L) => L.cnt.gr + L.cnt.pz + L.cnt.pv);
     const needGr = (A * mix.gr) / 100 / (H * H);
-    const wGr = gs.map((x, i) => (x.big ? 300 : (Y.PROFILE[x.t] || Y.PROFILE.none)[2]) * capG[i]);
+    const wGr = gs.map((x, i) => (Y.PROFILE[x.t] || Y.PROFILE.none)[2] * capG[i]);
     const nGr = distribute(needGr, wGr, capG);
-    const st = { open: A, pk: 0, gr: 0, pz: 0, pv: 0, n: 0 };
+    const st = { open: A, pk: 0, gr: 0, pz: 0, pv: 0, n: 0, unk }; // unk: 비워 둔 넓은 땅(㎡)
     gs.forEach((x, i) => {
       const L = layout(x.g, x.t, nPk[i], nGr[i]);
       draw(x.g, L, x.t, out, rnd, blk.id);
@@ -6885,13 +7009,17 @@ kbd{font:inherit;font-size:11.5px;padding:1px 6px;border-radius:5px;background:v
       out.pcs.push({ poly: x.g.P, t: x.t, ids: x.p.site ? x.p.site.blds.map((b) => b.id) : [] });
     });
     ['pk', 'gr', 'pz', 'pv'].forEach((k) => { st[k] *= H * H; });
-    // 가상 필지 경계선: 다른 필지와 맞닿은 변만(한 번씩)
+    // 가상 필지 경계선: 다른 필지와 맞닿은 변(한 번씩)과 남은 땅·비워 둔 땅에 면한 변. 도로나 뺀 땅(계획 획지·철도 등)에 면한 변은 긋지 않는다
+    const inRs = (o) => R.some((Rp) => U.pointInPoly(o, Rp));
     pcs.forEach((p, i) => {
       const P = p.poly;
       for (let k = 0; k < P.length; k++) {
         const a = P[k], b = P[(k + 1) % P.length]; if (U.dist(a, b) < 0.4) continue;
         const m = U.mid(a, b), o = U.add(m, U.mul(U.perpR(U.norm(U.sub(b, a))), 0.3));
-        for (let j = i + 1; j < pcs.length; j++) if (U.pointInPoly(o, pcs[j].poly)) { out.lines.push([a, b]); break; }
+        if (!inRs(o)) continue;
+        let j = -1;
+        for (let q = 0; q < pcs.length; q++) if (q !== i && U.pointInPoly(o, pcs[q].poly)) { j = q; break; }
+        if (j < 0 || j > i) out.lines.push([a, b]);
       }
     });
     st.mix = mix;
@@ -6922,7 +7050,9 @@ kbd{font:inherit;font-size:11.5px;padding:1px 6px;border-radius:5px;background:v
     D.yard = null;
     const cx = D.ctxData, V = D.ctxV, X = UDS.Ctx, pc = PC();
     if (!cx || !V || !X || !pc) return;
-    if (app && app.state && app.state.layers && app.state.layers.yard === false) return; // 끈 동안은 수목·이름표도 예전대로
+    const Ls = (app && app.state && app.state.layers) || {};
+    const show = { pk: Ls.yardPk !== false, pz: Ls.yardPz !== false, gr: Ls.yardGr !== false }; // 보이는 요소: 주차장 · 옥외공간(광장·마당) · 조경
+    if (!show.pk && !show.pz && !show.gr) return; // 셋 다 끄면 수목·이름표도 예전대로
     const fac = app && app.ctxFac ? app.ctxFac() : null;
     const itype = (P.meta && P.meta.importType) || 'oldtown';
     // 보이는 현황 건물(지운 것·철거된 것 제외)
@@ -6934,8 +7064,8 @@ kbd{font:inherit;font-size:11.5px;padding:1px 6px;border-radius:5px;background:v
     });
     // 빼낼 바탕(철도·물·도로 지적)
     const hard = (cx.par || []).filter((q) => { const k = X.jimokCls ? X.jimokCls(q.jm) : null; return k === 'rail' || k === 'water' || k === 'road'; });
-    const Y2 = { polys: [], stalls: [], lines: [], cars: [], blocks: new Map(), trees: 0 };
-    const keep = new Set();
+    const Y2 = { polys: [], stalls: [], lines: [], cars: [], blocks: new Map(), trees: 0, show };
+    const keep = new Set(), yt = [];
     D.blocks.forEach((blk) => {
       const lots = D.lots.filter((l) => l.blockId === blk.id);
       if (!lots.some((l) => l.use === 'vacant')) return;
@@ -6966,7 +7096,7 @@ kbd{font:inherit;font-size:11.5px;padding:1px 6px;border-radius:5px;background:v
       if (!res) {
         try {
           let R = [ccw(blk.poly)];
-          if (cut.length) R = toPolys(pc.difference([ring(blk.poly)], ...cut.map((q) => [ring(q)])));
+          if (cut.length) R = tryPC(() => toPolys(pc.difference([ring(snap(blk.poly))], ...cut.map(snap).filter(Boolean).map((q) => [ring(q)])))) || [ccw(blk.poly)];
           res = R.length ? buildBlock(blk, R, inB, mix, U.hashStr(blk.id + ':' + v), {}) : null;
         } catch (e) { res = null; if (G.console) console.warn('외부공간 계산 실패', blk.id, e); }
         cache.set(key, res);
@@ -6978,14 +7108,19 @@ kbd{font:inherit;font-size:11.5px;padding:1px 6px;border-radius:5px;background:v
       const near = cut.slice();
       (D.arms || []).forEach((a) => a.geo.bands.forEach((bp) => { const q = bp.poly; if (!q || q.length < 3) return; const qb = U.polyBounds(q); if (qb.maxx > bb.minx && qb.minx < bb.maxx && qb.maxy > bb.miny && qb.miny < bb.maxy) near.push(q); }));
       const onCut = (x, y) => near.some((q) => U.pointInPoly([x, y], q));
-      if (near.length) { res.cars = res.cars.filter((c) => !onCut(c.x, c.y)); res.trees = res.trees.filter((t) => !onCut(t.x, t.y)); res.stalls = res.stalls.filter((s) => { const R = s.R; return !onCut((R[0][0] + R[2][0]) / 2, (R[0][1] + R[2][1]) / 2); }); }
+      if (near.length && !res._f) { res._f = 1; res.cars = res.cars.filter((c) => !onCut(c.x, c.y)); res.trees = res.trees.filter((t) => !onCut(t.x, t.y)); res.stalls = res.stalls.filter((s) => { const R = s.R; return !onCut((R[0][0] + R[2][0]) / 2, (R[0][1] + R[2][1]) / 2); }); }
       res.polys.forEach((q) => Y2.polys.push(q));
       res.stalls.forEach((q) => Y2.stalls.push(q));
       res.lines.forEach((q) => Y2.lines.push(q));
       res.cars.forEach((q) => Y2.cars.push(q));
-      res.trees.forEach((t, k) => { D.trees.push({ x: t.x, y: t.y, species: t.species, kind: 'yard', key: 'y' + blk.id + '_' + k, blockId: blk.id }); Y2.trees++; });
+      if (show.gr) res.trees.forEach((t, k) => yt.push({ x: t.x, y: t.y, species: t.species, kind: 'yard', key: 'y' + blk.id + '_' + k, blockId: blk.id }));
       Y2.blocks.set(blk.id, { ...res.st, auto, mix, pcs: res.pcs });
     });
+    // 넓은 대상지: 차량·수목이 상한을 넘으면 고르게 덜어 낸다(3D가 무거워지지 않게)
+    const thin = (a, n) => (a.length <= n ? a : a.filter((_, i) => Math.floor(((i + 1) * n) / a.length) > Math.floor((i * n) / a.length)));
+    Y2.cars = thin(Y2.cars, CAR_MAX);
+    thin(yt, TREE_MAX).forEach((t) => D.trees.push(t));
+    Y2.trees = Math.min(yt.length, TREE_MAX);
     D.yard = Y2;
   };
   Y.clear = () => cache.clear();
@@ -8570,12 +8705,17 @@ kbd{font:inherit;font-size:11.5px;padding:1px 6px;border-radius:5px;background:v
   function drawYard(pen, Y, line) {
     const K = UDS.Yard.KIND;
     pen.layer('YARD', '외부공간(추정)');
-    Y.polys.forEach((q) => {
-      if (line) pen.poly(q.pts, { fill: '#fff', hatch: q.k === 'gr' ? 'light' : null });
-      else pen.poly(q.pts, { fill: K[q.k].color });
+    const sh = Y.show || { pk: true, pz: true, gr: true }, on = (k) => (k === 'pv' ? sh.pz : sh[k]);
+    ['pv', 'pz', 'gr', 'pk'].forEach((k) => {
+      if (!on(k)) return;
+      Y.polys.forEach((q) => {
+        if (q.k !== k) return;
+        if (line) { if (q.h.length) pen.rings([q.o].concat(q.h), { fill: '#fff' }); else pen.poly(q.o, { fill: '#fff', hatch: k === 'gr' ? 'light' : null }); }
+        else pen.rings([q.o].concat(q.h), { fill: K[k].color });
+      });
     });
     const sc = line ? '#8a8a8a' : '#F8F7F4';
-    Y.stalls.forEach((s) => { const R = s.R, o = s.o; pen.line(o < 0 ? R.concat([R[0]]) : [R[(o + 1) % 4], R[(o + 2) % 4], R[(o + 3) % 4], R[o]], { stroke: sc, lw: 0.55 }); });
+    if (sh.pk) Y.stalls.forEach((s) => { const R = s.R, o = s.o; pen.line(o < 0 ? R.concat([R[0]]) : [R[(o + 1) % 4], R[(o + 2) % 4], R[(o + 3) % 4], R[o]], { stroke: sc, lw: 0.55 }); });
     pen.layer('YARD-LOT', '가상 필지 경계선');
     Y.lines.forEach((l) => pen.line(l, { stroke: line ? '#b4b4b4' : '#A9A095', lw: 0.45, dash: [3, 2] }));
   }
@@ -8596,7 +8736,7 @@ kbd{font:inherit;font-size:11.5px;padding:1px 6px;border-radius:5px;background:v
     });
     // 공원 내부
     pen.layer('PARK', '공원 시설');
-    const yb = D.yard && layers.yard !== false ? D.yard.blocks : null; // 외부공간을 그린 가구: 가상 획지 점선은 숨긴다
+    const yb = D.yard ? D.yard.blocks : null; // 외부공간을 그린 가구: 가상 획지 점선은 숨긴다
     D.parkFeat.forEach((f) => {
       if (f.type === 'lawn') pen.poly(f.poly, { fill: line ? '#fff' : COL.lawn, stroke: line ? '#777' : null, lw: 0.6, dash: line ? [2, 2] : null });
       else if (f.type === 'play') pen.poly(f.poly, { fill: line ? '#fff' : COL.play, stroke: line ? '#333' : '#E3A26B', lw: 0.8 });
@@ -10075,7 +10215,7 @@ void main(){
     ground.tag('site');
     ground.flat([[0, 0], [P.site.w, 0], [P.site.w, P.site.h], [0, P.site.h]], 0.0, C.PAL.site, null);
     ground.tag('lot');
-    const yv = D.yard && layers.yard !== false ? D.yard : null; // 외부공간(현황 추정)
+    const yv = D.yard || null; // 외부공간(현황 추정): 보이는 갈래만(D.yard.show)
     D.lots.forEach((l) => {
       const u = C.USES[l.use] || C.USES.res;
       const col = u.open ? (l.use === 'park' || l.use === 'green' ? C.PAL.grass : l.use === 'parking' ? '#C4BFB8' : U.shade(u.color, 0.1)) : U.shade(u.color, 0.7);
@@ -10093,8 +10233,9 @@ void main(){
     if (yv) {
       ground.tag('yard');
       const K = UDS.Yard.KIND;
-      yv.polys.forEach((q) => ground.flat(q.pts, 0.045, K[q.k].c3, pick({ type: 'block', id: q.b })));
-      yv.stalls.forEach((s) => {
+      const sh = yv.show || { pk: true, pz: true, gr: true };
+      yv.polys.forEach((q) => { if (q.k === 'pv' ? !sh.pz : !sh[q.k]) return; const pk = pick({ type: 'block', id: q.b }); q.f.forEach((pts) => ground.flat(pts, 0.045, K[q.k].c3, pk)); });
+      if (sh.pk) yv.stalls.forEach((s) => {
         const R = s.R, o = s.o, side = o < 0 ? [0, 1, 2, 3] : [(o + 1) % 4, (o + 2) % 4, (o + 3) % 4];
         side.forEach((k) => ground.strip([R[k], R[(k + 1) % 4]], 0.12, 0.05, '#F1F0EC'));
         if (line) edges.poly2(R, 0.3, true);
@@ -10757,7 +10898,7 @@ void main(){
     const shadows = !line && app.state.layers.shadows && sky.shadows;
     // 사람·차량(켜져 있을 때만)
     const tr = this.aprog && app.traffic && app.state.traffic && app.state.traffic.on && app.traffic.ready ? app.traffic : null;
-    const ycars = app.D && app.D.yard && app.state.layers.yard !== false ? app.D.yard.cars : null; // 외부공간의 주차 차량(늘 보임)
+    const ycars = app.D && app.D.yard && app.D.yard.show && app.D.yard.show.pk ? app.D.yard.cars : null; // 외부공간의 주차 차량(늘 보임)
     let agB = null;
     if (tr) { tr.yardCars = ycars; agB = tr.fill(e, (this.cssH || 600) / (2 * Math.tan(this.cam.fov / 2))); }
     else if (this.aprog && ycars && ycars.length && UDS.Traffic && UDS.Traffic.parked) { if (this._ycK !== ycars) { this._ycB = UDS.Traffic.parked(this._ycB, ycars); this._ycK = ycars; } agB = this._ycB; }
@@ -15476,7 +15617,7 @@ void main(){
       // multi: Shift+누름으로 함께 고른 요소들(둘 이상일 때만 채움). sel은 그중 마지막에 고른 것
       secShow: { text: true, dim: true, util: true }, // 가로 단면에 얹는 정보: 텍스트(모든 글자) · 치수 · 지하시설물
       max: null, // 크게 보는 화면: '2d' | '3d' | 'sec' | null
-      layers: { buildings: true, trees: true, furniture: true, utilities: false, shadows: false, labels: true, underlay: true, ctx: true, parcels: true, yard: true },
+      layers: { buildings: true, trees: true, furniture: true, utilities: false, shadows: false, labels: true, underlay: true, ctx: true, parcels: true, yardPk: true, yardPz: true, yardGr: true },
       ctxMode: 'fac', // 현황 건물 표현: 'fac' 입면(추정) · 'gray' 단색 · 'use' 용도 · 'floor' 층수 · 'age' 건축 연도 · 'est' 높이 근거
       under3d: true, drawRoad: null, snap: null, tab: 'props', view: 'split', mview: '2d', sheet: false,
       traffic: { on: false, ped: 0.4, car: 0.4, pm: true, pmd: 0.4 }, // 3D의 사람·차량(처음에는 꺼짐)과 밀도. pm: 자전거도로의 자전거·킥보드(개인형 이동장치)
@@ -18182,7 +18323,7 @@ void main(){
   const layerRows = () => {
     const rows = [['buildings', '건물'], ['trees', '수목'], ['furniture', '가로시설물·가로등·전주'], ['shadows', '그림자(채색에서만)'], ['labels', '글자(도로·용도 이름, 평면)'], ['utilities', '지하시설(평면에 표시, 3D는 투시)']];
     if (app.underlay) rows.push(['underlay', '지도 밑그림 겹쳐 보기(평면)']);
-    if (app.ctxData()) { rows.push(['ctx', '현황 건물(실제 지역)']); rows.push(['yard', '외부공간(추정: 주차·광장·조경)']); if (app.ctxData().par.length) rows.push(['parcels', '지적(필지 경계·지목)']); }
+    if (app.ctxData()) { rows.push(['ctx', '현황 건물(실제 지역)']); rows.push(['yardPk', '외부공간(추정) · 주차장'], ['yardPz', '외부공간(추정) · 옥외공간(광장·마당)'], ['yardGr', '외부공간(추정) · 조경']); if (app.ctxData().par.length) rows.push(['parcels', '지적(필지 경계·지목)']); }
     return rows;
   };
   const swb = (act, arg, on, label) => `<button class="psw sm" role="switch" aria-checked="${on ? 'true' : 'false'}" data-act="${act}"${arg ? ` data-arg="${arg}"` : ''} aria-label="${label}"><i></i></button>`;
@@ -19356,7 +19497,7 @@ void main(){
     const L = app.state.layers;
     const rows = [['buildings', '건물'], ['trees', '수목'], ['furniture', '가로시설물·가로등·전주'], ['shadows', '그림자(채색에서만)'], ['labels', '글자(도로·용도 이름, 평면)'], ['utilities', '지하시설(평면에 표시, 3D는 투시)']];
     if (app.underlay) rows.push(['underlay', '지도 밑그림 겹쳐 보기(평면)']);
-    if (app.ctxData()) { rows.push(['ctx', '현황 건물(실제 지역)']); rows.push(['yard', '외부공간(추정: 주차·광장·조경)']); if (app.ctxData().par.length) rows.push(['parcels', '지적(필지 경계·지목)']); }
+    if (app.ctxData()) { rows.push(['ctx', '현황 건물(실제 지역)']); rows.push(['yardPk', '외부공간(추정) · 주차장'], ['yardPz', '외부공간(추정) · 옥외공간(광장·마당)'], ['yardGr', '외부공간(추정) · 조경']); if (app.ctxData().par.length) rows.push(['parcels', '지적(필지 경계·지목)']); }
     ui.pop(anchor, '<div class="pt2">보이는 요소</div>' + rows.map(([k, n]) => `<label class="lyr"><input type="checkbox" data-layer="${k}"${L[k] ? ' checked' : ''}><span>${n}</span></label>`).join(''), 'narrow');
   }
   /* 프로젝트 메뉴: 새로 만들기·열기·저장 / 내보내기 / 초기화·전체 지우기. 계획 전체에 걸친 일은 모두 여기에 모은다 */
@@ -19422,7 +19563,7 @@ void main(){
   function morePop(anchor) {
     const L = app.state.layers;
     const rows = [['buildings', '건물'], ['trees', '수목'], ['furniture', '가로시설물'], ['shadows', '그림자'], ['labels', '글자'], ['utilities', '지하시설']];
-    if (app.ctxData()) { rows.push(['ctx', '현황 건물']); rows.push(['yard', '외부공간(추정)']); if (app.ctxData().par.length) rows.push(['parcels', '지적']); }
+    if (app.ctxData()) { rows.push(['ctx', '현황 건물']); rows.push(['yardPk', '외부공간 · 주차장'], ['yardPz', '외부공간 · 광장·마당'], ['yardGr', '외부공간 · 조경']); if (app.ctxData().par.length) rows.push(['parcels', '지적']); }
     if (app.underlay) rows.push(['underlay', '지도 밑그림']);
     const it = (act, ic, name) => `<button class="mi" data-act="${act}">${icon(ic, 16)}<span><b>${name}</b></span></button>`;
     ui.pop(anchor, '<div class="pt2">보이는 요소</div><div class="grid2">' + rows.map(([k, n]) => `<label class="lyr"><input type="checkbox" data-layer="${k}"${L[k] ? ' checked' : ''}><span>${n}</span></label>`).join('') + '</div><hr>' +
@@ -20176,7 +20317,7 @@ void main(){
       const ri = e.target.closest && e.target.closest('[data-act-input="bldrot"]');
       if (ri) { const v = parseFloat(ri.value); app.bldXform(ri.dataset.arg, 'rotset', isFinite(v) ? v : 0); return; }
       const ly = e.target.closest('[data-layer]');
-      if (ly) { app.state.layers[ly.dataset.layer] = ly.checked; if (ly.dataset.layer === 'yard') app.derive(); ui.top(); app.rebuild3d(); app.invalidate(7); return; } // 외부공간: 수목·이름표까지 다시 계산
+      if (ly) { app.state.layers[ly.dataset.layer] = ly.checked; if (/^yard/.test(ly.dataset.layer)) app.derive(); ui.top(); app.rebuild3d(); app.invalidate(7); return; } // 외부공간: 수목·이름표까지 다시 계산
       const ss = e.target.closest('[data-secshow]');
       if (ss) { setSecShow(ss.dataset.secshow, ss.checked); return; }
       if (e.target.classList && e.target.classList.contains('palsp')) { app.state.treeSpecies = e.target.value; if (e.target.closest('#pop')) ui.closePop(); app.setTool('place', 'tree'); }

@@ -578,12 +578,17 @@
   function drawYard(pen, Y, line) {
     const K = UDS.Yard.KIND;
     pen.layer('YARD', '외부공간(추정)');
-    Y.polys.forEach((q) => {
-      if (line) pen.poly(q.pts, { fill: '#fff', hatch: q.k === 'gr' ? 'light' : null });
-      else pen.poly(q.pts, { fill: K[q.k].color });
+    const sh = Y.show || { pk: true, pz: true, gr: true }, on = (k) => (k === 'pv' ? sh.pz : sh[k]);
+    ['pv', 'pz', 'gr', 'pk'].forEach((k) => {
+      if (!on(k)) return;
+      Y.polys.forEach((q) => {
+        if (q.k !== k) return;
+        if (line) { if (q.h.length) pen.rings([q.o].concat(q.h), { fill: '#fff' }); else pen.poly(q.o, { fill: '#fff', hatch: k === 'gr' ? 'light' : null }); }
+        else pen.rings([q.o].concat(q.h), { fill: K[k].color });
+      });
     });
     const sc = line ? '#8a8a8a' : '#F8F7F4';
-    Y.stalls.forEach((s) => { const R = s.R, o = s.o; pen.line(o < 0 ? R.concat([R[0]]) : [R[(o + 1) % 4], R[(o + 2) % 4], R[(o + 3) % 4], R[o]], { stroke: sc, lw: 0.55 }); });
+    if (sh.pk) Y.stalls.forEach((s) => { const R = s.R, o = s.o; pen.line(o < 0 ? R.concat([R[0]]) : [R[(o + 1) % 4], R[(o + 2) % 4], R[(o + 3) % 4], R[o]], { stroke: sc, lw: 0.55 }); });
     pen.layer('YARD-LOT', '가상 필지 경계선');
     Y.lines.forEach((l) => pen.line(l, { stroke: line ? '#b4b4b4' : '#A9A095', lw: 0.45, dash: [3, 2] }));
   }
@@ -604,7 +609,7 @@
     });
     // 공원 내부
     pen.layer('PARK', '공원 시설');
-    const yb = D.yard && layers.yard !== false ? D.yard.blocks : null; // 외부공간을 그린 가구: 가상 획지 점선은 숨긴다
+    const yb = D.yard ? D.yard.blocks : null; // 외부공간을 그린 가구: 가상 획지 점선은 숨긴다
     D.parkFeat.forEach((f) => {
       if (f.type === 'lawn') pen.poly(f.poly, { fill: line ? '#fff' : COL.lawn, stroke: line ? '#777' : null, lw: 0.6, dash: line ? [2, 2] : null });
       else if (f.type === 'play') pen.poly(f.poly, { fill: line ? '#fff' : COL.play, stroke: line ? '#333' : '#E3A26B', lw: 0.8 });
