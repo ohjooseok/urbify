@@ -2,6 +2,7 @@
  * 받은 자료에는 외관 정보가 거의 없다(공개 지도 자료의 외장 재료·지붕 모양 속성은 조치원 일대에서 거의 비어 있음).
  * 그래서 층수·건축면적·평면 모양·주용도·접한 도로로 건물 유형(7가지)을 정하고, 유형마다 흔한 재료·색·창·1층·간판·지붕 가운데서
  * 건물 식별자의 해시로 하나씩 고른다(같은 자료면 언제나 같은 결과). 유형과 변주 번호는 건물마다 고칠 수 있다(P.ctx.fa: 식별자 → {t, v}).
+ * 재료·벽 색·창·창 면적비·1층·간판·차양·지붕·지붕 색도 건물마다 직접 고를 수 있다(P.ctx.fa[식별자].st). 고른 값만 바뀌고 나머지는 추정 그대로.
  * 길에 면했는지는 받을 때의 도로망(현황 자료의 rd)으로 판단한다. 계획 도로를 고쳐도 현황 건물의 얼굴이 바뀌지 않게 */
 (function (G) {
   'use strict';
@@ -153,10 +154,22 @@
     const i0 = L(0) + L(2) < L(1) + L(3) ? 0 : 1;
     return { R, i0, halfD: Math.min(L(i0 + 1), L((i0 + 3) % 4)) / 2, len: Math.min(L(i0), L(i0 + 2)) };
   }
+  /* 경사지붕을 얹을 수 있는 평면인가(한 덩어리, 가운데 빈 곳 없음, 사각형에 가까움): 얹을 사각형 또는 null */
+  function pitchRect(b, sh) {
+    if (b.parts.length !== 1 || b.parts[0].h.length || !sh.mr || !(sh.pt.o.length === 4 || sh.fill >= 0.9)) return null;
+    const r = rectOf(sh);
+    return r.halfD >= 1.6 && r.len >= 3 ? r : null;
+  }
+  F.canPitch = (b, sh) => !!pitchRect(b, sh || F.shape(b));
+  const mkPitch = (r, kind, col) => ({ kind, R: r.R, i0: r.i0, halfD: r.halfD, rise: U.round(Math.min(r.halfD * Math.tan((26 * Math.PI) / 180), 3.2), 2), col });
+  const HEX = /^#[0-9a-fA-F]{6}$/;
 
-  /* 입면 하나 만들기: 유형 t, 변주 v. sh: 모양, fr: 길에 면한 변 */
-  F.style = function (b, t, v, sh, fr) {
-    const rc = RC[t] || RC.house, X = UDS.Ctx;
+  /* 입면 하나 만들기: 유형 t, 변주 v. sh: 모양, fr: 길에 면한 변.
+     ov: 건물마다 직접 고른 값(material·wallColor·win·wwr·ground·sign·canopy·roof(flat·gable·hip)·roofColor 가운데 일부).
+     무작위 뽑기는 고른 값과 상관없이 늘 같은 차례로 한다: 하나를 고쳐도 나머지 추정이 흔들리지 않게(고른 것이 없으면 v25와 같은 결과).
+     opt.cm(id): 이미지로 만든 재료의 층 번호(없으면 -1), opt.cmColor(id): 그 재료의 평균색 */
+  F.style = function (b, t, v, sh, fr, ov, opt) {
+    const rc = RC[t] || RC.house, X = UDS.Ctx, C = UDS.C;
     const rnd = U.rng(U.hashStr(b.id + '#f' + (v || 0)));
     // 아파트는 이웃 동끼리 같은 재료·색(120m 칸마다 같은 씨앗): 단지가 한 벌로 보이게
     const rcol = t === 'apt' ? U.rng(U.hashStr('apt#' + Math.round(b.c[0] / 120) + ',' + Math.round(b.c[1] / 120) + '#' + (v || 0))) : rnd;
@@ -168,22 +181,55 @@
     let win = pickW(rnd, rc.win);
     if (win === 'curtain') material = 'glass';
     if (material === 'glass') win = 'curtain';
-    const wallColor = pick(rcol, PAL[material]);
-    const wwr = win === 'curtain' ? 0.85 : U.round(rc.wwr[0] + rnd() * (rc.wwr[1] - rc.wwr[0]), 2);
-    const ground = pickW(rnd, rc.gr);
-    const sign = pickW(rnd, sw);
-    const canopy = rnd() < (rc.canopy || 0);
-    const bay = win === 'curtain' ? 1.5 : win === 'vertical' ? 1.8 : U.round(rc.bay[0] + rnd() * (rc.bay[1] - rc.bay[0]), 2);
+    const cDraw = rcol(); // 벽 색 고르기(재료를 직접 고르면 그 재료의 색 가운데 같은 자리)
+    const palOf = (m) => { const a = PAL[m]; return a ? a[Math.floor(cDraw * a.length) % a.length] : null; };
+    let wallColor = palOf(material);
+    let wwr = win === 'curtain' ? 0.85 : U.round(rc.wwr[0] + rnd() * (rc.wwr[1] - rc.wwr[0]), 2);
+    let ground = pickW(rnd, rc.gr);
+    let sign = pickW(rnd, sw);
+    let canopy = rnd() < (rc.canopy || 0);
+    let bay = win === 'curtain' ? 1.5 : win === 'vertical' ? 1.8 : U.round(rc.bay[0] + rnd() * (rc.bay[1] - rc.bay[0]), 2);
     const fl = Math.max(1, b.fl || 1), H = Math.max(2.4, b.h || 3);
     // 지붕: 낮고 작은 집·창고는 경사지붕(사각형에 가까운 평면만), 나머지는 평지붕과 난간벽
     let pitch = null;
-    const pr = rnd(), pk = rnd(), pc = rnd(), gc = rnd();
-    if (rc.pitch && fl <= 2 && b.parts.length === 1 && !b.parts[0].h.length && sh.mr && sh.area >= 20 && sh.area <= 260 && sh.short >= 3.5 && sh.short <= 14 && (sh.pt.o.length === 4 || sh.fill >= 0.9) && pr < rc.pitch) {
-      const r = rectOf(sh);
-      if (r.halfD >= 1.6 && r.len >= 3) {
-        const rise = Math.min(r.halfD * Math.tan((26 * Math.PI) / 180), 3.2);
-        pitch = { kind: t === 'shed' || pk < 0.55 ? 'gable' : 'hip', R: r.R, i0: r.i0, halfD: r.halfD, rise: U.round(rise, 2), col: PITCH_COL[Math.floor(pc * PITCH_COL.length) % PITCH_COL.length] };
-      }
+    const pr = rnd(), pk = rnd(), pc = rnd(), gc = rnd(), rcDraw = rnd();
+    const pcol = PITCH_COL[Math.floor(pc * PITCH_COL.length) % PITCH_COL.length];
+    if (rc.pitch && fl <= 2 && sh.area >= 20 && sh.area <= 260 && sh.short >= 3.5 && sh.short <= 14 && pr < rc.pitch) {
+      const r = pitchRect(b, sh);
+      if (r) pitch = mkPitch(r, t === 'shed' || pk < 0.55 ? 'gable' : 'hip', pcol);
+    }
+    // ---- 직접 고른 값 ----
+    const o = ov && typeof ov === 'object' ? ov : {}, cmOf = (id) => (opt && opt.cm ? opt.cm(id) : -1);
+    const alt = U.rng(U.hashStr(b.id + '#fx' + (v || 0))); // 짝이 깨질 때 새로 고르는 몫(유리를 빼고 재료, 커튼월을 빼고 창 등)
+    const aWin = win, aMat = material;
+    const isCM = (m) => typeof m === 'string' && m.indexOf('cm_') === 0;
+    const mOv = typeof o.material === 'string' && (C.MATERIALS[o.material] || (isCM(o.material) && cmOf(o.material) >= 0)) ? o.material : null;
+    const wOv = C.WIN[o.win] ? o.win : null;
+    if (mOv) material = mOv;
+    if (wOv) win = wOv;
+    // 유리 ↔ 커튼월 짝: 한쪽만 골랐으면 다른 쪽이 따라간다
+    if (mOv && !wOv) {
+      if (material === 'glass') win = 'curtain';
+      else if (win === 'curtain') { const w = { ...rc.win }; delete w.curtain; win = Object.keys(w).length ? pickW(alt, w) : 'punched'; }
+    }
+    if (wOv && !mOv) {
+      if (win === 'curtain') material = 'glass';
+      else if (material === 'glass') { const w = { ...mw }; delete w.glass; material = Object.keys(w).length ? pickW(alt, w) : 'stucco'; }
+    }
+    const cmK = isCM(material) ? cmOf(material) : -1;
+    if (HEX.test(o.wallColor)) wallColor = o.wallColor;
+    else if (material !== aMat) wallColor = cmK >= 0 ? (opt && opt.cmColor && opt.cmColor(material)) || '#d9d6cf' : palOf(material);
+    const aw = alt(), ab = alt();
+    if (typeof o.wwr === 'number' && isFinite(o.wwr)) wwr = U.clamp(U.round(o.wwr, 2), 0.05, 0.95);
+    else if (win !== aWin) wwr = win === 'curtain' ? 0.85 : aWin === 'curtain' ? U.round(rc.wwr[0] + aw * (rc.wwr[1] - rc.wwr[0]), 2) : wwr;
+    if (win !== aWin) bay = win === 'curtain' ? 1.5 : win === 'vertical' ? 1.8 : aWin === 'curtain' || aWin === 'vertical' ? U.round(rc.bay[0] + ab * (rc.bay[1] - rc.bay[0]), 2) : bay;
+    if (C.GROUND[o.ground]) ground = o.ground;
+    if (C.SIGN[o.sign]) sign = o.sign;
+    if (typeof o.canopy === 'boolean') canopy = o.canopy;
+    if (o.roof === 'flat') pitch = null;
+    else if (o.roof === 'gable' || o.roof === 'hip') {
+      if (pitch) pitch.kind = o.roof;
+      else { const r = pitchRect(b, sh); if (r) pitch = mkPitch(r, o.roof, pcol); }
     }
     const par = pitch ? 0 : H < 4.5 ? 0.45 : 0.9;
     const top = pitch ? Math.max(2.5, H - pitch.rise / 2) : Math.max(2.2, H - par); // 벽 꼭대기(처마 또는 옥상 바닥)
@@ -192,9 +238,10 @@
     let fH = fl > 1 ? (top - gH) / (fl - 1) : top;
     if (fl > 1 && fH < 2.5) { fH = 2.5; gH = Math.max(2.3, top - fH * (fl - 1)); }
     if (fl > 1 && fH > 4.5) { fH = 4.5; gH = Math.min(8, top - fH * (fl - 1)); }
-    // 길에 면한 변(부분:변). 상가·업무·공공인데 길에 면한 변이 없으면 가장 긴 변을 앞으로
+    // 길에 면한 변(부분:변). 상가·업무·공공인데 길에 면한 변이 없으면 가장 긴 변을 앞으로(1층·간판·차양을 직접 골랐을 때도)
     const front = new Set(fr.map((f) => f.pi + ':' + f.k));
-    if (!front.size && (t === 'shop' || t === 'office' || t === 'pub')) {
+    const want = (C.GROUND[o.ground] && o.ground !== 'closed') || (C.SIGN[o.sign] && o.sign !== 'none') || o.canopy === true;
+    if (!front.size && (t === 'shop' || t === 'office' || t === 'pub' || want)) {
       let best = null;
       b.parts.forEach((pt, pi) => pt.o.forEach((p, k) => { const L = U.dist(p, pt.o[(k + 1) % pt.o.length]); if (!best || L > best.L) best = { L, key: pi + ':' + k }; }));
       if (best) front.add(best.key);
@@ -214,33 +261,53 @@
       pitch.front = pf;
     }
     const greenOK = rc.green && (age === null || age >= 15);
-    const roofColor = pitch ? pitch.col : greenOK && gc < rc.green ? pick(rnd, FLAT_GREEN) : pick(rnd, FLAT_COL);
-    return {
-      t, v: v || 0, H: U.round(H, 2), top: U.round(top, 2), par, groundH: U.round(gH, 2), floorH: U.round(fH, 2), floors: fl, bay, front, pitch,
-      st: { material, wallColor, wwr, win, ground, sign, canopy, roof: pitch ? 'gable' : 'flat', roofColor },
-    };
+    const flatC = (a) => a[Math.floor(rcDraw * a.length) % a.length];
+    let roofColor = pitch ? pitch.col : greenOK && gc < rc.green ? flatC(FLAT_GREEN) : flatC(FLAT_COL);
+    if (HEX.test(o.roofColor)) { roofColor = o.roofColor; if (pitch) pitch.col = o.roofColor; }
+    const st = { material, wallColor, wwr, win, ground, sign, canopy, roof: pitch ? 'gable' : 'flat', roofColor };
+    if (cmK >= 0) st.cm = cmK;
+    return { t, v: v || 0, H: U.round(H, 2), top: U.round(top, 2), par, groundH: U.round(gH, 2), floorH: U.round(fH, 2), floors: fl, bay, front, pitch, st };
   };
 
-  /* 현황 건물 전체: 식별자 → 입면. roads: [{pts, W}] (받을 때의 도로망), fa: 건물마다 고친 유형·변주 */
-  F.compute = function (cx, roads, fa) {
-    const R2 = (roads || []).filter((r) => r.pts && r.pts.length > 1).map((r) => ({ pts: r.pts, W: r.W || 8, bb: U.polyBounds(r.pts) }));
-    const idx = gridOf(cx.bld), out = new Map();
+  /* 현황 건물 전체: 식별자 → 입면. roads: [{pts, W}] (받을 때의 도로망), fa: 건물마다 고친 유형·변주·값({t, v, st}).
+     opt: 이미지 재료 찾기({cm, cmColor}, F.style 참고). cache: 같은 자료·도로로 다시 셀 때 쓰는 그릇(모양·면한 길·유형 추정과
+     고친 값이 그대로인 건물의 입면을 다시 쓴다: 한 건물의 색을 끌어 바꾸는 동안 나머지 수천 동을 다시 셈하지 않게) */
+  F.compute = function (cx, roads, fa, opt, cache) {
+    let R2 = null, idx = null;
+    const base = cache ? cache.base || (cache.base = new Map()) : null, sty = cache ? cache.sty || (cache.sty = new Map()) : null;
+    const out = new Map();
     cx.bld.forEach((b) => {
-      const sh = F.shape(b), fr = F.frontage(b, R2, idx), auto = F.classify(b, fr, sh);
-      const o = (fa && fa[b.id]) || {};
-      const t = F.TYPES[o.t] ? o.t : auto.t;
-      const d = F.style(b, t, o.v || 0, sh, fr);
-      d.auto = auto.t; d.why = auto.why; d.fixed = !!F.TYPES[o.t]; d.fr = fr;
+      let B = base && base.get(b.id);
+      if (!B) {
+        if (!R2) { R2 = (roads || []).filter((r) => r.pts && r.pts.length > 1).map((r) => ({ pts: r.pts, W: r.W || 8, bb: U.polyBounds(r.pts) })); idx = gridOf(cx.bld); }
+        const sh = F.shape(b), fr = F.frontage(b, R2, idx), auto = F.classify(b, fr, sh);
+        B = { sh, fr, auto, cp: !!pitchRect(b, sh) };
+        if (base) base.set(b.id, B);
+      }
+      const o = (fa && fa[b.id]) || {}, key = JSON.stringify(o);
+      const hit = sty && sty.get(b.id);
+      if (hit && hit.k === key) { out.set(b.id, hit.d); return; }
+      const t = F.TYPES[o.t] ? o.t : B.auto.t, ov = o.st && typeof o.st === 'object' && Object.keys(o.st).length ? o.st : null;
+      const d = F.style(b, t, o.v || 0, B.sh, B.fr, ov, opt);
+      d.auto = B.auto.t; d.why = B.auto.why; d.fixed = !!F.TYPES[o.t]; d.fr = B.fr; d.sh = B.sh; d.ov = ov; d.canPitch = B.cp;
+      const a0 = ov ? F.style(b, t, o.v || 0, B.sh, B.fr, null, opt) : d; // 고르지 않았을 때의 값(고르기 칸의 '자동 · …')
+      d.ast = a0.st; d.aroof = a0.pitch ? a0.pitch.kind : 'flat';
+      if (sty) sty.set(b.id, { k: key, d });
       out.set(b.id, d);
     });
     return out;
+  };
+  F.roofName = (kind) => (kind === 'hip' ? '모임지붕' : kind === 'gable' ? '박공지붕' : '평지붕');
+  F.matName = function (m) {
+    const C = UDS.C, a = UDS.app, cm = typeof m === 'string' && m.indexOf('cm_') === 0 && a && a.matDef ? a.matDef(m) : null;
+    return C.MATERIALS[m] ? C.MATERIALS[m].name : cm ? '이미지 · ' + cm.name : String(m || '');
   };
 
   /* 한 줄 요약: 재료 · 창 · 1층 · 간판 · 지붕 */
   F.summary = function (d) {
     const C = UDS.C, st = d.st;
-    const roof = d.pitch ? (d.pitch.kind === 'hip' ? '모임지붕' : '박공지붕') : st.roofColor && FLAT_GREEN.includes(st.roofColor) ? '평지붕(녹색 방수)' : '평지붕';
+    const roof = d.pitch ? F.roofName(d.pitch.kind) : st.roofColor && FLAT_GREEN.includes(st.roofColor) ? '평지붕(녹색 방수)' : '평지붕';
     const gr = d.front.size || st.ground === 'pilotis' ? `1층 ${C.GROUND[st.ground] || ''}` : '';
-    return [C.MATERIALS[st.material] ? C.MATERIALS[st.material].name : st.material, C.WIN[st.win], gr, st.sign !== 'none' && d.front.size ? C.SIGN[st.sign] : '', roof].filter(Boolean).join(' · ');
+    return [F.matName(st.material), C.WIN[st.win], gr, st.sign !== 'none' && d.front.size ? C.SIGN[st.sign] : '', roof].filter(Boolean).join(' · ');
   };
 })(typeof window !== 'undefined' ? window : globalThis);

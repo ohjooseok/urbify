@@ -99,7 +99,8 @@
     return true;
   };
   /* 현황 건물의 추정 입면(식별자 → 입면). 길에 면했는지는 받을 때의 도로망(cx.rd)으로, 없으면(v24까지 만든 대상지) 지금 도로로 본다.
-     건물마다 고친 유형·변주(P.ctx.fa)를 따른다. 자료·도로·고친 값이 같으면 다시 셈하지 않는다 */
+     건물마다 고친 유형·변주·직접 고른 값(P.ctx.fa)을 따른다. 자료·도로·고친 값·이미지 재료 목록이 같으면 다시 셈하지 않고,
+     고친 값만 바뀌었으면 그 건물만 다시 셈한다(벽 색을 끌어 바꿀 때 나머지 건물은 그대로 쓴다) */
   app.ctxFac = function () {
     const cx = this.ctxData(), Fc = UDS.Fac; if (!cx || !Fc) return null;
     const P = this.P, D = this.D;
@@ -110,20 +111,60 @@
       P.roads.forEach((r) => { const inf = D.roadInfo.get(r.id); if (!inf || r.pts.length < 2) return; roads.push({ pts: r.pts, W: inf.lay.W }); sig += inf.lay.W + ':' + r.pts.map((q) => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' ') + '|'; });
     } else return null;
     const fa = (P.ctx && P.ctx.fa) || null, fk = fa ? JSON.stringify(fa) : '';
+    const mats = this.mats(), mk = mats.map((q) => q.id + ':' + q.color).join(',');
     const m = this._facM;
-    if (m && m.cx === cx && m.sig === sig && m.fk === fk) return m.map;
-    const map = Fc.compute(cx, roads, fa);
-    this._facM = { cx, sig, fk, map };
+    if (m && m.cx === cx && m.sig === sig && m.fk === fk && m.mk === mk) return m.map;
+    const cache = m && m.cx === cx && m.sig === sig && m.mk === mk ? m.cache : {};
+    const opt = { // 이미지로 만든 재료: 그 차례(3D 텍스처의 층 번호)와 평균색. 지운 재료면 -1(추정 재료로)
+      cm: (id) => { const k = mats.findIndex((q) => q.id === id); return k >= 0 && k < C.CMAT_MAX ? k : -1; },
+      cmColor: (id) => { const q = mats.find((x) => x.id === id); return q ? q.color : null; },
+    };
+    const map = Fc.compute(cx, roads, fa, opt, cache);
+    this._facM = { cx, sig, fk, mk, map, cache, opt };
     return map;
   };
-  /* 현황 건물의 입면 유형·변주 고치기(t: 유형 키 또는 ''(자동), v: 변주 번호) */
-  app.ctxSetFac = function (id, o) {
-    const P = this.P; if (!P.ctx || !this.ctxBld(id)) return false;
+  /* 고른 값 하나(key)를 자동으로 돌렸을 때의 입면: 고르기 칸의 '자동 · …'에 보일 값 */
+  app.ctxFacAuto = function (id, key) {
+    const map = this.ctxFac(), d = map && map.get(id), b = this.ctxBld(id);
+    if (!d || !b) return null;
+    if (!d.ov || d.ov[key] === undefined) return d;
+    const ov = { ...d.ov }; delete ov[key];
+    if (key === 'material') delete ov.wallColor;
+    if (key === 'roof') delete ov.roofColor;
+    return UDS.Fac.style(b, d.t, d.v, d.sh, d.fr, Object.keys(ov).length ? ov : null, this._facM && this._facM.opt);
+  };
+  /* 직접 고른 입면 값 다듬기: 알맞지 않은 값은 undefined(= 자동) */
+  const FAC_VAL = {
+    material: (v) => (C.MATERIALS[v] || app.isCustomMat(v) ? v : undefined),
+    wallColor: (v) => (/^#[0-9a-fA-F]{6}$/.test(v) ? v.toLowerCase() : undefined),
+    roofColor: (v) => (/^#[0-9a-fA-F]{6}$/.test(v) ? v.toLowerCase() : undefined),
+    win: (v) => (C.WIN[v] ? v : undefined),
+    wwr: (v) => { const x = typeof v === 'number' ? v : parseFloat(v); return isFinite(x) ? U.clamp(U.round(x, 2), 0.05, 0.95) : undefined; },
+    ground: (v) => (C.GROUND[v] ? v : undefined),
+    sign: (v) => (C.SIGN[v] ? v : undefined),
+    canopy: (v) => (typeof v === 'boolean' ? v : undefined),
+    roof: (v) => (v === 'flat' || v === 'gable' || v === 'hip' ? v : undefined),
+  };
+  /* 현황 건물의 입면 고치기(계획만 바꾸고 되돌리기 기록은 남기지 않음 — 입력 칸에서 부른 뒤 app.changed()가 기록한다).
+     t: 유형 키 또는 ''(자동), v: 변주 번호, st: {키: 값} 직접 고른 재료·벽 색·창·창 면적비·1층·간판·차양·지붕·지붕 색
+     (값이 null·''이면 그 항목만 자동으로), st: null 이면 고른 값 모두 지우기 */
+  app.ctxFaPatch = function (id, o) {
+    const P = this.P; if (!P.ctx || !this.ctxBld(id) || !o) return false;
     const fa = { ...(P.ctx.fa || {}) }, cur = { ...(fa[id] || {}) };
     if ('t' in o) { if (o.t && UDS.Fac && UDS.Fac.TYPES[o.t]) cur.t = o.t; else delete cur.t; }
     if ('v' in o) { if (o.v > 0) cur.v = Math.round(o.v); else delete cur.v; }
+    if ('st' in o) {
+      const st = o.st ? { ...(cur.st || {}) } : {};
+      if (o.st) Object.keys(o.st).forEach((k) => { const f = FAC_VAL[k], v = f && o.st[k] !== null && o.st[k] !== '' ? f(o.st[k]) : undefined; if (v === undefined) delete st[k]; else st[k] = v; });
+      if (Object.keys(st).length) cur.st = st; else delete cur.st;
+    }
     if (Object.keys(cur).length) fa[id] = cur; else delete fa[id];
     P.ctx.fa = fa;
+    return true;
+  };
+  /* 위와 같고, 바로 확정(되돌리기 기록·화면 갱신) */
+  app.ctxSetFac = function (id, o) {
+    if (!this.ctxFaPatch(id, o)) return false;
     this.commit();
     return true;
   };
@@ -231,6 +272,17 @@
     P.mats = P.mats.filter((m) => m.id !== id);
     const fix = (o) => { if (o && o.material === id) o.material = 'stucco'; };
     (P.blocks || []).forEach((S) => { fix(S.bld); Object.values(S.lots || {}).forEach((ov) => ov && fix(ov.bld)); });
+    // 현황 건물에 직접 고른 재료였으면 그 고른 값을 지운다(추정 재료로 돌아감)
+    if (P.ctx && P.ctx.fa) {
+      const fa = {};
+      Object.keys(P.ctx.fa).forEach((k) => {
+        const o = P.ctx.fa[k]; if (!o || !o.st || o.st.material !== id) { fa[k] = o; return; }
+        const st = { ...o.st }; delete st.material; delete st.wallColor;
+        const n = { ...o }; if (Object.keys(st).length) n.st = st; else delete n.st;
+        if (Object.keys(n).length) fa[k] = n;
+      });
+      P.ctx.fa = fa;
+    }
     this.commit(); // 그림은 지우지 않는다(되돌리기로 살릴 수 있게). 자동 저장에서는 빠진다
   };
   app.roadParam = function (road, w) {
@@ -328,7 +380,7 @@
       this._tk = 0;
       const cv = this.r3.cv;
       const mx = this.state.max;
-      if (!this.state.traffic.on || document.hidden || !(cv.clientWidth > 4 && cv.clientHeight > 4) || (mx && mx !== '3d')) return;
+      if (!this.state.traffic.on || document.hidden || !(cv.clientWidth > 4 && cv.clientHeight > 4) || (mx && mx !== '3d') || (UDS.Present && UDS.Present.ready)) return; // 발표 화면이 열려 있으면 그쪽이 움직인다
       this._tk = requestAnimationFrame(loop);
       if (coarse) { odd = !odd; if (odd) return; } // 휴대 기기에서는 초당 30장면으로 전력을 아낀다
       const dt = last ? Math.min(0.1, (ts - last) / 1000) : 0.016;

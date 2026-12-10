@@ -207,6 +207,86 @@ float rectM(vec2 p, vec4 r){ vec2 w=max(fwidth(p),vec2(1e-4)); vec2 a=smoothstep
 float rectE(vec2 p, vec4 r){ vec2 w=max(fwidth(p),vec2(1e-4))*1.3; float i=rectM(p,r); float j=rectM(p,r+vec4(w,-w)); return clamp(i-j,0.0,1.0); }
 float hline(float y, float c){ float w=max(fwidth(y),1e-4); return 1.0-smoothstep(0.0, w*1.2, abs(y-c)); }
 vec3 SIGNC(float t){ t=fract(t)*6.0; return t<1.0?vec3(0.85,0.18,0.15):t<2.0?vec3(0.98,0.78,0.15):t<3.0?vec3(0.15,0.45,0.85):t<4.0?vec3(0.2,0.65,0.3):t<5.0?vec3(0.92,0.45,0.1):vec3(0.95,0.95,0.92); }
+#ifdef URB_INTERIOR
+// 창 안 실내(발표 화면만): 창 칸마다 가짜 방을 시선으로 들여다본다(interior mapping). 도형을 더하지 않고 유리 조각에서만 셈.
+// g_int: 방에서 나오는 빛(선형), g_intA: 유리로 보이는 몫, g_rd: 벽 기준 시선(x 벽 따라, y 위, z 안쪽), g_fres: 비스듬히 볼수록 반사가 이김
+vec3 g_int; float g_intA; vec3 g_rd; float g_fres;
+vec3 toLinI(vec3 c){ return pow(max(c,vec3(0.0)),vec3(2.2)); }
+// 사람 실루엣(발 0, 키 hg): 덮인 몫. part 0 다리 1 몸 2 머리
+float personCov(vec2 q, float hg, float aa, out float part){
+  float dh=length(q-vec2(0.0,hg-0.115))-0.105;
+  vec2 tb=abs(q-vec2(0.0,hg*0.69))-vec2(0.2,hg*0.15); float dt=length(max(tb,0.0))+min(max(tb.x,tb.y),0.0)-0.045;
+  vec2 lb=abs(q-vec2(0.0,hg*0.27))-vec2(0.15,hg*0.27); float dl=length(max(lb,0.0))+min(max(lb.x,lb.y),0.0);
+  part=dh<min(dt,dl)?2.0:(dt<dl?1.0:0.0);
+  return 1.0-smoothstep(-aa,aa,min(dh,min(dt,dl)));
+}
+// p: 칸 안의 점(칸 왼쪽 아래에서 m), sz: 칸 가로·높이, D: 방 깊이, s: 씨앗, k: 0 집 1 상가 2 로비 3 사무실,
+// on: 불 켬(밤), lc: 불빛 색, wo: 창 범위(m), pm: 화면 한 점의 크기(m)
+vec3 room(vec2 p, vec2 sz, float D, float s, int k, float on, vec3 lc, vec4 wo, float pm){
+  vec3 d=g_rd; d.z=max(d.z,0.04); d=normalize(d);
+  vec3 o=vec3(clamp(p,vec2(0.001),sz-0.001),0.0);
+  float tx=d.x>1e-4?(sz.x-o.x)/d.x:(d.x<-1e-4?-o.x/d.x:1e5);
+  float ty=d.y>1e-4?(sz.y-o.y)/d.y:(d.y<-1e-4?-o.y/d.y:1e5);
+  float tz=D/d.z;
+  float t=min(min(tx,ty),tz);
+  vec3 h=o+d*t;
+  float r1=h21(vec2(s,1.7)), r2=h21(vec2(s,5.3)), r3=h21(vec2(s,9.1));
+  vec3 wallA=k==1?mix(mix(vec3(0.74,0.72,0.69),vec3(0.62,0.68,0.70),r2),vec3(0.55,0.42,0.33),step(0.7,r1)):mix(vec3(0.86,0.84,0.80),mix(vec3(0.79,0.82,0.84),vec3(0.86,0.80,0.71),r2),r1);
+  vec3 floorA=k==1?mix(vec3(0.72,0.71,0.68),vec3(0.52,0.44,0.36),r3):(k==2?vec3(0.60,0.58,0.55):(k==3?vec3(0.34,0.36,0.40):mix(vec3(0.46,0.33,0.22),vec3(0.62,0.51,0.40),r3)));
+  vec3 a; float face; // 0 옆벽 1 바닥 2 천장 3 뒷벽
+  if(t==tz){ face=3.0; a=wallA; }
+  else if(t==ty){ face=d.y>0.0?2.0:1.0; a=d.y>0.0?vec3(0.93,0.93,0.91):floorA; }
+  else { face=0.0; a=wallA*0.8; }
+  float det=1.0-smoothstep(0.045,0.12,pm); // 멀리서는 잔무늬를 지운다(반짝임 없게)
+  float pan=0.0;
+  if(face>2.5){ // 뒷벽: 상가 선반·물건, 집 소파·액자, 사무실 수납장, 로비 안내 데스크
+    float u=h.x/sz.x, v=h.y;
+    if(k==1){ if(v>0.2&&v<2.35){ float row=floor((v-0.2)/0.43), cx=floor(h.x/0.17); float shelf=step(0.1,fract((v-0.2)/0.43)); vec3 pc=mix(SIGNC(h21(vec2(cx,row+s*13.0))),vec3(0.9,0.88,0.84),0.25*h21(vec2(cx,row))); float has=step(0.25,h21(vec2(cx+3.0,row+s))); a=mix(vec3(0.30,0.28,0.26),mix(a*0.8,pc,has*det),shelf); } }
+    else if(k==0){ if(v<0.78&&u>0.16&&u<0.8) a=mix(vec3(0.44,0.37,0.33),vec3(0.32,0.40,0.48),r2)*(v<0.45?1.0:0.86); else if(v>1.3&&v<1.8&&u>0.38&&u<0.62) a=mix(a,mix(vec3(0.76,0.56,0.36),vec3(0.42,0.52,0.62),r3),det); }
+    else if(k==3){ if(v<1.1) a=mix(a,vec3(0.58,0.60,0.63),0.75); }
+    else { if(v<1.05&&u>0.25&&u<0.75) a=vec3(0.30,0.28,0.27); }
+  } else if(face>1.5&&k>0){ // 천장 조명판
+    vec2 g=fract(vec2(h.x,h.z)/1.25);
+    pan=step(0.2,g.x)*step(g.x,0.8)*step(0.35,g.y)*step(g.y,0.65)*det;
+    a=mix(a,vec3(1.0),pan);
+  }
+  if(k==3&&d.y<-1e-3&&o.y>0.75){ // 사무실 책상(높이 0.75m, 창에서 0.7~1.7m)
+    float td=(0.75-o.y)/d.y; vec3 hd=o+d*td;
+    if(td<t&&hd.z>0.7&&hd.z<1.7&&hd.x>0.15&&hd.x<sz.x-0.15){ a=mix(vec3(0.86,0.85,0.82),vec3(0.62,0.50,0.38),r3); t=td; h=hd; face=1.0; }
+  }
+  // 사람: 상가·로비는 손님, 집·사무실은 가끔 창가에
+  float np=k==1?3.0:(k==2?2.0:1.0);
+  for(int i=0;i<3;i++){
+    if(float(i)>=np) break;
+    float si=h21(vec2(s*7.0+float(i)*3.17,2.9));
+    float pr=k==1?0.8:(k==2?0.65:0.18*max(on,step(0.5,u_day)));
+    if(h21(vec2(si,1.3))>pr) continue;
+    float zp=mix(0.9,D*0.8,h21(vec2(si,4.1))), tp=zp/d.z;
+    if(tp>=t) continue;
+    vec3 hp=o+d*tp;
+    float xp=mix(0.35,sz.x-0.35,h21(vec2(si,6.7))), hg=mix(1.56,1.84,h21(vec2(si,8.3)));
+    float part; float cv=personCov(vec2(hp.x-xp,hp.y),hg,0.012+pm*0.6,part)*det;
+    if(cv>0.0){
+      vec3 pc=part>1.5?mix(vec3(0.86,0.68,0.56),vec3(0.16,0.13,0.12),step(hg-0.11,hp.y)):(part>0.5?SIGNC(h21(vec2(si,9.7)))*0.55+0.12:mix(vec3(0.12,0.13,0.16),vec3(0.28,0.32,0.42),h21(vec2(si,3.3))));
+      a=mix(a,pc,cv); if(cv>0.5){ t=tp; h=hp; }
+    }
+  }
+  // 빛: 낮에는 창으로 든 빛(안쪽·천장은 어둡게), 밤에는 켠 방만. 상가·로비는 늘 켬
+  float zf=clamp(h.z/D,0.0,1.0);
+  float dayL=u_day*(k==1?0.4:(k==2?0.42:0.42))*mix(1.0,0.38,zf)*(face>1.5&&face<2.5?0.7:1.0);
+  float lit=(k==1||k==2)?1.0:on;
+  // 켠 불: 밤에는 밝게, 낮에는 바깥 햇빛에 눌려 덜 보이게(눈의 적응을 흉내)
+  vec3 L=vec3(dayL)*vec3(0.95,0.98,1.04)+lit*lc*mix(k>0?0.42:0.25,k==1?0.78:0.6,u_glow)*mix(1.0,0.55,zf)+vec3(0.012,0.014,0.02); // 끝: 꺼진 방도 아주 어둡게는 보이게
+  vec3 col=toLinI(a)*L+toLinI(lc)*pan*lit*mix(0.6,1.4,u_glow);
+  if(k==0){ // 집: 커튼(양쪽)·블라인드(위)
+    float cu=h21(vec2(s,12.7));
+    if(cu<0.5){ float cw=(wo.z-wo.x)*mix(0.12,0.36,h21(vec2(s,13.3))); float m=max(1.0-smoothstep(wo.x+cw-0.02,wo.x+cw+0.02,p.x),smoothstep(wo.z-cw-0.02,wo.z-cw+0.02,p.x)); vec3 cc=mix(vec3(0.90,0.87,0.80),mix(vec3(0.62,0.66,0.70),vec3(0.72,0.58,0.50),r1),r2)*(0.9+0.1*sin(p.x*38.0)*det); col=mix(col,toLinI(cc)*(vec3(u_day*0.5)+lit*lc*0.6),m); }
+    else if(cu<0.75){ float bt=wo.w-(wo.w-wo.y)*mix(0.2,0.7,h21(vec2(s,14.1))); float m=smoothstep(bt-0.02,bt+0.02,p.y); vec3 bc=vec3(0.88,0.87,0.84)*(0.9+0.1*step(0.5,fract(p.y/0.06))*det); col=mix(col,toLinI(bc)*(vec3(u_day*0.5)+lit*lc*0.55),m); }
+  }
+  vec3 avg=toLinI(mix(wallA,floorA,0.35))*(vec3(u_day*0.3)+lit*lc*mix(0.3,0.6,u_glow));
+  return mix(col,avg,smoothstep(0.1,0.3,pm))*vec3(0.84,0.88,0.88)*(1.0-0.85*smoothstep(0.08,0.3,pm)); // 유리를 지난 빛(살짝 푸른 회색). 아주 멀면 원래 유리로 넘김
+}
+#endif
 vec3 facade(out float glass, out float ln, out vec3 em){
   glass=0.0; ln=0.0; em=vec3(0.0);
   vec3 WARM=vec3(1.0,0.80,0.50);
@@ -219,6 +299,15 @@ vec3 facade(out float glass, out float ln, out vec3 em){
   float x=v_uv.x, y=v_uv.y;
   vec3 wall=v_col; vec3 c=wall;
   vec3 gls=vec3(0.30,0.38,0.46); vec3 fr=vec3(0.18,0.19,0.2);
+#ifdef URB_INTERIOR
+  bool INT=u_intOn>0.5; float pmI=max(fwidth(x),fwidth(y));
+  { vec3 Nw=normalize(v_wn), Tw=normalize(cross(vec3(0.0,1.0,0.0),Nw)+vec3(1e-6));
+    if(dot(dFdx(v_wp),Tw)*dFdx(x)+dot(dFdy(v_wp),Tw)*dFdy(x)<0.0) Tw=-Tw; // 벽 무늬의 가로 방향과 맞춤
+    vec3 Vw=normalize(v_wp-cameraPosition);
+    g_rd=vec3(dot(Vw,Tw),Vw.y,-dot(Vw,Nw)); g_fres=pow(1.0-clamp(-dot(Vw,Nw),0.0,1.0),5.0); }
+  float RS=h21(vec2(v_pick.x*97.0+mp,v_pick.y*53.0+v_pick.z*31.0)); // 건물마다
+  if(INT) gls=mix(vec3(0.045,0.05,0.056),gls,smoothstep(0.08,0.3,pmI)); // 유리 바탕은 어둡게(방 빛을 따로 더함). 아주 멀면 원래 유리 빛깔
+#endif
   // 재료 질감(약하게)
   // 줄눈·이음매는 화면에서 촘촘해지면(멀리서 보면) 흐리게 지워 얼룩(무아레)이 생기지 않게 한다
   float fwy=fwidth(y), fwx=fwidth(x);
@@ -250,11 +339,22 @@ vec3 facade(out float glass, out float ln, out vec3 em){
       float m=rectM(q,R); c=mix(c,gls,m); glass=m; ln=max(ln,rectE(q,R));
       float mull=1.0-smoothstep(0.0,max(fwidth(bx),1e-4)*1.5,abs(bx-0.5)); c=mix(c,fr,mull*m*0.8);
       em=m*(1.0-mull*0.7)*vec3(1.0,0.86,0.62)*(0.75+0.25*h21(vec2(bay,mp+1.0)));
+#ifdef URB_INTERIOR
+      if(INT&&m>0.001){ float gv=m*(1.0-mull*0.9); g_int=room(vec2(bx*bw,y),vec2(bw,gh),7.0,h21(vec2(bay*1.37+RS*91.0,mp+31.0)),1,1.0,vec3(1.0,0.9,0.76),vec4(R.x*bw,R.y*gh,R.z*bw,R.w*gh),pmI)*gv; g_intA=gv; }
+#endif
       vec4 S=vec4(0.03,signBot,0.97,signTop);
       if(sg>0.5&&sg<1.5){ float ms=rectM(q,S); vec3 sc=SIGNC(h21(vec2(bay,mp))+bay*0.37); c=mix(c,sc,ms); em=mix(em,sc*0.75,ms); ln=max(ln,rectE(q,S)); }
       else if(sg>1.5){ vec4 S2=vec4(0.25,signBot+0.25*(signTop-signBot),0.75,signTop-0.25*(signTop-signBot)); float ms=rectM(q,S2); c=mix(c,vec3(0.22,0.24,0.26),ms); em=mix(em,vec3(0.95,0.92,0.84)*0.7,ms); ln=max(ln,rectE(q,S2)); }
-    } else if(gr==1){ vec4 R=vec4(0.03,0.0,0.97,0.9); float m=rectM(q,R); c=mix(c,gls*1.1,m); glass=m; em=m*vec3(1.0,0.88,0.68)*0.8; ln=max(ln,rectE(q,R)); }
-    else if(gr==2){ vec4 R=vec4(0.3,0.35,0.7,0.8); float m=rectM(q,R); c=mix(c,gls,m); glass=m*0.6; em=m*WARM*0.45*step(0.4,h21(vec2(bay,mp+5.0))); ln=max(ln,rectE(q,R)); if(mod(bay,3.0)<0.5){ vec4 D=vec4(0.35,0.0,0.65,0.75); float md=rectM(q,D); c=mix(c,vec3(0.35,0.28,0.22),md); em*=1.0-md; ln=max(ln,rectE(q,D)); } }
+    } else if(gr==1){ vec4 R=vec4(0.03,0.0,0.97,0.9); float m=rectM(q,R); c=mix(c,gls*1.1,m); glass=m; em=m*vec3(1.0,0.88,0.68)*0.8; ln=max(ln,rectE(q,R));
+#ifdef URB_INTERIOR
+      if(INT&&m>0.001){ g_int=room(vec2(bx*bw,y),vec2(bw,gh),8.0,h21(vec2(bay*1.37+RS*91.0,mp+41.0)),2,1.0,vec3(1.0,0.9,0.76),vec4(R.x*bw,R.y*gh,R.z*bw,R.w*gh),pmI)*m; g_intA=m; }
+#endif
+    }
+    else if(gr==2){ vec4 R=vec4(0.3,0.35,0.7,0.8); float m=rectM(q,R); c=mix(c,gls,m); glass=m*0.6; em=m*WARM*0.45*step(0.4,h21(vec2(bay,mp+5.0))); ln=max(ln,rectE(q,R)); float md=0.0; if(mod(bay,3.0)<0.5){ vec4 D=vec4(0.35,0.0,0.65,0.75); md=rectM(q,D); c=mix(c,vec3(0.35,0.28,0.22),md); em*=1.0-md; ln=max(ln,rectE(q,D)); }
+#ifdef URB_INTERIOR
+      if(INT&&m>0.001){ float gv=m*(1.0-md); g_int=room(vec2(bx*bw,y),vec2(bw,gh),4.5,h21(vec2(bay*1.37+RS*91.0,mp+51.0)),0,step(0.4,h21(vec2(bay,mp+5.0)))*step(0.5,u_glow),WARM,vec4(R.x*bw,R.y*gh,R.z*bw,R.w*gh),pmI)*gv; g_intA=gv; }
+#endif
+    }
     else if(gr==3){ float col=1.0-rectM(q,vec4(0.1,0.0,0.9,1.0)); c=mix(vec3(0.16,0.16,0.17),wall*0.9,col); em=(1.0-col)*WARM*0.12; ln=max(ln,rectE(q,vec4(0.1,0.0,0.9,1.0))); }
     else if(gr==4){ float col=1.0-rectM(q,vec4(0.12,0.0,0.88,0.82)); vec3 inner=mix(gls*0.6,vec3(0.25),0.5); c=mix(inner,wall,col); em=(1.0-col)*WARM*0.55; ln=max(ln,rectE(q,vec4(0.12,0.0,0.88,0.82))); }
     else { }
@@ -269,8 +369,28 @@ vec3 facade(out float glass, out float ln, out vec3 em){
     // 불 켜진 방: 층·칸마다 다르게, 일부는 흰빛
     float on=step(h21(vec2(bay*1.7+mp,fl*3.1+7.0)),u_lit);
     vec3 lc=mix(WARM,vec3(0.86,0.92,1.0),step(0.82,h21(vec2(fl+3.0,bay+mp*0.7))))*(0.7+0.3*h21(vec2(bay+9.0,fl)));
-    if(win==3){ c=mix(gls*1.05,vec3(0.5,0.6,0.7),0.25*h21(vec2(bay,fl))); glass=1.0; float mull=max(1.0-smoothstep(0.0,max(fwidth(bx),1e-4)*1.2,min(bx,1.0-bx)), hline(fy,0.0)); c=mix(c,fr,mull*0.7); em=on*lc*0.8*(1.0-mull); ln=max(ln,mull); }
-    else { c=mix(c,gls*(0.9+0.2*h21(vec2(bay,fl))),m); glass=m; em=m*on*lc; ln=max(ln,rectE(q,R)); if(win==1){ float pier=1.0-smoothstep(0.0,max(fwidth(bx),1e-4)*1.5,abs(bx-0.5)); c=mix(c,fr,pier*m*0.7); em*=1.0-pier*0.7; } }
+#ifdef URB_INTERIOR
+    float gv=0.0; vec3 ir=vec3(0.0);
+    if(INT&&(win==3||m>0.001)){
+      int rk=(win==3||(win==1&&(mat==1.0||mat==3.0||mat==4.0)))?3:0; // 커튼월·돌·금속·유리 띠창은 사무실, 나머지는 집
+      vec4 wo=win==3?vec4(0.0,0.0,bw,fh):vec4(R.x*bw,R.y*fh,R.z*bw,R.w*fh);
+      ir=room(vec2(bx*bw,fy*fh),vec2(bw,fh),rk==3?6.0:4.5,h21(vec2(bay*1.37+RS*91.0+mp,fl*2.11+RS*53.0)),rk,on,lc,wo,pmI);
+    }
+#endif
+    if(win==3){ c=mix(gls*1.05,vec3(0.5,0.6,0.7),0.25*h21(vec2(bay,fl))); glass=1.0; float mull=max(1.0-smoothstep(0.0,max(fwidth(bx),1e-4)*1.2,min(bx,1.0-bx)), hline(fy,0.0)); c=mix(c,fr,mull*0.7); em=on*lc*0.8*(1.0-mull); ln=max(ln,mull);
+#ifdef URB_INTERIOR
+      if(INT){ c=mix(mix(gls,c,smoothstep(0.08,0.3,pmI)),fr,mull*0.7); gv=1.0-mull; }
+#endif
+    }
+    else { c=mix(c,gls*(0.9+0.2*h21(vec2(bay,fl))),m); glass=m; em=m*on*lc; ln=max(ln,rectE(q,R));
+#ifdef URB_INTERIOR
+      gv=m;
+#endif
+      if(win==1){ float pier=1.0-smoothstep(0.0,max(fwidth(bx),1e-4)*1.5,abs(bx-0.5)); c=mix(c,fr,pier*m*0.7); em*=1.0-pier*0.7;
+#ifdef URB_INTERIOR
+        gv*=1.0-pier*0.9;
+#endif
+      } }
     if(win!=3){
       // 가까이 볼 때만 그리는 잔 요소: 창틀, 창 안쪽 그늘(인방·옆벽), 창턱, 층 슬래브 띠
       float pm=max(fwidth(x),fwidth(y)); float fd=1.0-smoothstep(0.035,0.11,pm);
@@ -285,7 +405,14 @@ vec3 facade(out float glass, out float ln, out vec3 em){
         float side=1.0-smoothstep(R.x+0.02/bw,R.x+0.12/bw,bx);
         c*=1.0-inner*fd*(0.38*top+0.2*side);
         c=mix(c,fcol,frm*fd);
-        if(win==0 && (R.z-R.x)*bw>1.3){ float mu=1.0-smoothstep(0.03/bw,0.03/bw+max(fwidth(bx),1e-4),abs(bx-0.5)); c=mix(c,fcol,mu*inner*fd); em*=1.0-mu*inner*fd; }
+#ifdef URB_INTERIOR
+        gv*=1.0-frm*fd;
+#endif
+        if(win==0 && (R.z-R.x)*bw>1.3){ float mu=1.0-smoothstep(0.03/bw,0.03/bw+max(fwidth(bx),1e-4),abs(bx-0.5)); c=mix(c,fcol,mu*inner*fd); em*=1.0-mu*inner*fd;
+#ifdef URB_INTERIOR
+          gv*=1.0-mu*inner*fd;
+#endif
+        }
         if(R.y>0.02){
           vec4 S=vec4(R.x-0.05/bw,R.y-0.06/fh,R.z+0.05/bw,R.y);
           float ms=rectM(q,S), msh=rectM(q,vec4(S.x,S.y-0.08/fh,S.z,S.y));
@@ -294,7 +421,14 @@ vec3 facade(out float glass, out float ln, out vec3 em){
         em*=1.0-frm*fd;
       }
     }
-    if(sg>0.5&&sg<1.5&&gr<6&&fl<1.0&&h21(vec2(bay,mp+3.0))>0.55){ vec4 S=vec4(0.08,0.1,0.92,0.8); float ms=rectM(q,S); vec3 sc=SIGNC(h21(vec2(bay,mp+7.0))); c=mix(c,sc,ms); em=mix(em,sc*0.75,ms); ln=max(ln,rectE(q,S)); }
+    if(sg>0.5&&sg<1.5&&gr<6&&fl<1.0&&h21(vec2(bay,mp+3.0))>0.55){ vec4 S=vec4(0.08,0.1,0.92,0.8); float ms=rectM(q,S); vec3 sc=SIGNC(h21(vec2(bay,mp+7.0))); c=mix(c,sc,ms); em=mix(em,sc*0.75,ms); ln=max(ln,rectE(q,S));
+#ifdef URB_INTERIOR
+      gv*=1.0-ms;
+#endif
+    }
+#ifdef URB_INTERIOR
+    if(INT){ g_int=ir*gv; g_intA=gv; }
+#endif
     ln=max(ln,hline(fy,0.0)*0.35);
   }
   return c;
@@ -727,6 +861,42 @@ void main(){
     this._shKey = '';
   };
 
+  /* 사람·차량용 단위 도형: 꼭짓점마다 자리 3·법선 3·uv 2(8개씩)와 삼각형 번호. 발표 화면(present.js)도 같은 도형을 쓴다 */
+  function agentShapes() {
+    const out = {};
+    // 상자: x·z는 -0.5~0.5, y는 0~1. 바닥면은 뺀다
+    let V = [], I = [];
+    const face = (pts, n) => { const b = V.length / 8; pts.forEach((p, k) => V.push(p[0], p[1], p[2], n[0], n[1], n[2], k === 1 || k === 2 ? 1 : 0, k >= 2 ? 1 : 0)); I.push(b, b + 1, b + 2, b, b + 2, b + 3); };
+    const h = 0.5;
+    face([[h, 0, -h], [h, 0, h], [h, 1, h], [h, 1, -h]], [1, 0, 0]);
+    face([[-h, 0, h], [-h, 0, -h], [-h, 1, -h], [-h, 1, h]], [-1, 0, 0]);
+    face([[h, 0, h], [-h, 0, h], [-h, 1, h], [h, 1, h]], [0, 0, 1]);
+    face([[-h, 0, -h], [h, 0, -h], [h, 1, -h], [-h, 1, -h]], [0, 0, -1]);
+    face([[-h, 1, -h], [h, 1, -h], [h, 1, h], [-h, 1, h]], [0, 1, 0]);
+    out.box = { V, I };
+    // 팔각기둥(옆면은 둥글게 보이도록 법선을 바깥으로) + 위아래 뚜껑
+    V = []; I = [];
+    const NS = 10;
+    for (let i = 0; i <= NS; i++) { const a = (i / NS) * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a); V.push(c * h, 0, sn * h, c, 0, sn, 0.5, 0.5, c * h, 1, sn * h, c, 0, sn, 0.5, 0.5); }
+    for (let i = 0; i < NS; i++) { const b = i * 2; I.push(b, b + 1, b + 3, b, b + 3, b + 2); }
+    [[1, 1], [0, -1]].forEach(([y, ny]) => {
+      const b = V.length / 8;
+      V.push(0, y, 0, 0, ny, 0, 0.5, 0.5);
+      for (let i = 0; i <= NS; i++) { const a = (i / NS) * Math.PI * 2; V.push(Math.cos(a) * h, y, Math.sin(a) * h, 0, ny, 0, 0.5, 0.5); }
+      for (let i = 0; i < NS; i++) I.push(b, b + 1 + i, b + 2 + i);
+    });
+    out.cyl = { V, I };
+    // 구(지름 1, 바닥이 y=0)
+    V = []; I = [];
+    const NU = 10, NV = 6;
+    for (let j = 0; j <= NV; j++) {
+      const v = (j / NV) * Math.PI, sv = Math.sin(v), cv = Math.cos(v);
+      for (let i = 0; i <= NU; i++) { const u = (i / NU) * Math.PI * 2, nx = Math.cos(u) * sv, nz = Math.sin(u) * sv; V.push(nx * h, 0.5 + cv * h, nz * h, nx, cv, nz, 0.5, 0.5); }
+    }
+    for (let j = 0; j < NV; j++) for (let i = 0; i < NU; i++) { const a = j * (NU + 1) + i, b = a + NU + 1; I.push(a, b, a + 1, b, b + 1, a + 1); }
+    out.sph = { V, I };
+    return out;
+  }
   /* 사람·차량용 단위 도형과 인스턴스 버퍼 */
   Rr._initAgents = function () {
     const gl = this.gl;
@@ -742,38 +912,8 @@ void main(){
       gl.bindVertexArray(null);
       return { vao, ib, count: I.length, n: 0 };
     };
-    // 상자: x·z는 -0.5~0.5, y는 0~1. 바닥면은 뺀다
-    let V = [], I = [];
-    const face = (pts, n) => { const b = V.length / 8; pts.forEach((p, k) => V.push(p[0], p[1], p[2], n[0], n[1], n[2], k === 1 || k === 2 ? 1 : 0, k >= 2 ? 1 : 0)); I.push(b, b + 1, b + 2, b, b + 2, b + 3); };
-    const h = 0.5;
-    face([[h, 0, -h], [h, 0, h], [h, 1, h], [h, 1, -h]], [1, 0, 0]);
-    face([[-h, 0, h], [-h, 0, -h], [-h, 1, -h], [-h, 1, h]], [-1, 0, 0]);
-    face([[h, 0, h], [-h, 0, h], [-h, 1, h], [h, 1, h]], [0, 0, 1]);
-    face([[-h, 0, -h], [h, 0, -h], [h, 1, -h], [-h, 1, -h]], [0, 0, -1]);
-    face([[-h, 1, -h], [h, 1, -h], [h, 1, h], [-h, 1, h]], [0, 1, 0]);
-    const box = mesh(V, I);
-    // 팔각기둥(옆면은 둥글게 보이도록 법선을 바깥으로) + 위아래 뚜껑
-    V = []; I = [];
-    const NS = 10;
-    for (let i = 0; i <= NS; i++) { const a = (i / NS) * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a); V.push(c * h, 0, sn * h, c, 0, sn, 0.5, 0.5, c * h, 1, sn * h, c, 0, sn, 0.5, 0.5); }
-    for (let i = 0; i < NS; i++) { const b = i * 2; I.push(b, b + 1, b + 3, b, b + 3, b + 2); }
-    [[1, 1], [0, -1]].forEach(([y, ny]) => {
-      const b = V.length / 8;
-      V.push(0, y, 0, 0, ny, 0, 0.5, 0.5);
-      for (let i = 0; i <= NS; i++) { const a = (i / NS) * Math.PI * 2; V.push(Math.cos(a) * h, y, Math.sin(a) * h, 0, ny, 0, 0.5, 0.5); }
-      for (let i = 0; i < NS; i++) I.push(b, b + 1 + i, b + 2 + i);
-    });
-    const cyl = mesh(V, I);
-    // 구(지름 1, 바닥이 y=0)
-    V = []; I = [];
-    const NU = 10, NV = 6;
-    for (let j = 0; j <= NV; j++) {
-      const v = (j / NV) * Math.PI, sv = Math.sin(v), cv = Math.cos(v);
-      for (let i = 0; i <= NU; i++) { const u = (i / NU) * Math.PI * 2, nx = Math.cos(u) * sv, nz = Math.sin(u) * sv; V.push(nx * h, 0.5 + cv * h, nz * h, nx, cv, nz, 0.5, 0.5); }
-    }
-    for (let j = 0; j < NV; j++) for (let i = 0; i < NU; i++) { const a = j * (NU + 1) + i, b = a + NU + 1; I.push(a, b, a + 1, b, b + 1, a + 1); }
-    const sph = mesh(V, I);
-    this.agents = { box, cyl, sph };
+    const sh = agentShapes();
+    this.agents = { box: mesh(sh.box.V, sh.box.I), cyl: mesh(sh.cyl.V, sh.cyl.I), sph: mesh(sh.sph.V, sh.sph.I) };
   };
   Rr._uploadAgents = function (B) {
     const gl = this.gl, A = this.agents;
@@ -1455,7 +1595,7 @@ void main(){
     });
   };
 
-  /* 현황 건물: 추정 입면(facade.js). 설계 건물과 같은 벽 무늬(창·1층·간판·재료)와 난간벽·옥상 물건, 작은 집은 박공·모임지붕 */
+  /* 현황 건물: 추정 입면(facade.js, 건물마다 직접 고른 값 포함). 설계 건물과 같은 벽 무늬(창·1층·간판·재료)와 난간벽·옥상 물건, 작은 집은 박공·모임지붕 */
   const WIN_I = ['punched', 'ribbon', 'vertical', 'curtain'], GR_I = ['shop', 'lobby', 'residential', 'pilotis', 'arcade', 'closed'], SG_I = { none: 0, cluttered: 1, regulated: 2 };
   Rr._ctxWall = function (f, a, c, top, Hp, isFront, solid, edges, pk, col, rnd) {
     const st = f.st, L = U.dist(a, c), y0 = 0.03;
@@ -1466,7 +1606,8 @@ void main(){
     const pier = st.win === 'curtain' ? 0.35 : 0.6, span = L - 2 * pier;
     const nb = span > bay * 0.55 ? Math.max(1, Math.round(span / bay)) : 0, bwE = nb ? span / nb : bay;
     const gcode = isFront ? grIdx : st.ground === 'pilotis' ? 3 : 6;
-    const s1 = [f.floorH, f.groundH, bwE, st.wwr], s2 = [winIdx + 10 * (nb + 1), gcode, matIdx + (isFront ? sgIdx * 10 : 0), 1];
+    const mcode = st.cm >= 0 ? 1000 + st.cm * 10 + (isFront ? sgIdx : 0) : matIdx + (isFront ? sgIdx * 10 : 0); // 이미지 재료(직접 고른 것): 1000 + 층×10 + 간판
+    const s1 = [f.floorH, f.groundH, bwE, st.wwr], s2 = [winIdx + 10 * (nb + 1), gcode, mcode, 1];
     solid.quad(W3(a, y0), W3(c, y0), W3(c, top), W3(a, top), [n2[0], 0, -n2[1]], col, [[-pier, 0], [L - pier, 0], [L - pier, top], [-pier, top]], s1, s2, pk);
     if (Hp > top + 0.01) solid.quad(W3(a, top), W3(c, top), W3(c, Hp), W3(a, Hp), [n2[0], 0, -n2[1]], col, [[-pier, top], [L - pier, top], [L - pier, Hp], [-pier, Hp]], [f.floorH, f.groundH, bwE, -1], s2, pk);
     if (!isFront) return;
@@ -1892,5 +2033,6 @@ void main(){
   };
 
   Render3D.FACADE_GLSL = FACADE_GLSL;
+  Render3D.agentShapes = agentShapes;
   UDS.Render3D = Render3D;
 })(typeof window !== 'undefined' ? window : globalThis);

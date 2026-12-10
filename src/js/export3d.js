@@ -98,7 +98,7 @@
         const rgb = [Cl[ia * 3], Cl[ia * 3 + 1], Cl[ia * 3 + 2]];
         let m = null;
         // 벽(면 종류 1)의 재료 부호가 1000 이상이면 이미지 재료(1000 + 차례×10 + 간판)
-        if (tag === 'building' && S2 && Math.round(S2[ia * 4 + 3]) === 1 && S2[ia * 4 + 2] > 999.5) m = matOfCM(Math.floor((Math.round(S2[ia * 4 + 2]) - 1000) / 10), rgb);
+        if ((tag === 'building' || tag === 'ctx') && S2 && Math.round(S2[ia * 4 + 3]) === 1 && S2[ia * 4 + 2] > 999.5) m = matOfCM(Math.floor((Math.round(S2[ia * 4 + 2]) - 1000) / 10), rgb);
         if (!m) m = matOf(rgb, tag);
         let pr = node.prims.get(m.id);
         if (!pr) { pr = { P: [], N: [], I: [], T: m.tex ? [] : null, map: new Map() }; node.prims.set(m.id, pr); }
