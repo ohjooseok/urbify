@@ -1413,7 +1413,7 @@
     const sep = '<hr>', cap = (t) => `<div class="mcap">${t}</div>`;
     if (k === 'project') {
       return `<div class="mhead"><b>${esc(P.meta.title || '계획')}</b><i>${SCENE_NAME[P.meta.scene] && SCENE_NAME[P.meta.scene] !== P.meta.title ? SCENE_NAME[P.meta.scene] + ' · ' : ''}${trim(P.site.w, 0)}×${trim(P.site.h, 0)}m · 도로 ${P.roads.length} · 건물 ${D.metrics.buildings}동</i></div>` +
-        it('newproject', null, '새 프로젝트…', { ic: 'newfile' }) + it('realopen', null, '지도에서 삽입…', { ic: 'city' }) + it('openfile', null, '작업 파일 열기…', { ic: 'upload', key: KEYMOD + 'O' }) + it('savefile', null, '작업 파일 저장', { ic: 'download', key: KEYMOD + 'S' }) +
+        it('newproject', null, '새 프로젝트…', { ic: 'newfile' }) + it('realopen', null, '지도에서 삽입…', { ic: 'city' }) + it('openfile', null, '작업 파일 열기…', { ic: 'upload', key: KEYMOD + 'O' }) + it('savefile', null, '작업 파일 저장', { ic: 'download', key: KEYMOD + 'S' }) + it('online', null, '계정·온라인 저장…', { ic: 'folder' }) +
         sep + cap('내보내기') + it('exportsvg', null, '평면도 (SVG · 1:1000)', { ic: 'file' }) + it('exportsecsvg', null, '가로 단면 (SVG · 1:100)', { ic: 'file' }) + it('exportsec', null, '가로 단면 (PNG)', { ic: 'image' }) + it('export3d', null, '3D 장면 (PNG)', { ic: 'image' }) + it('airender', null, 'AI 렌더 (Gemini 이미지)…', { ic: 'spark' }) + it('exportmodel', null, '3D 모델 (GLB·DAE·OBJ)…', { ic: 'cube' }) +
         sep + it('resetscene', null, '처음 상태로 되돌리기…', { ic: 'reset' }) + it('clearall', null, '전체 지우기…', { ic: 'trash', warn: true });
     }
@@ -1456,7 +1456,7 @@
     const it = (act, ic, name, sub, cls) => `<button class="mi${cls ? ' ' + cls : ''}" data-act="${act}">${icon(ic, 16)}<span><b>${name}</b><i>${sub}</i></span></button>`;
     const P = app.P, m = app.D.metrics;
     ui.pop(anchor, `<div class="pt2 pj">${esc(SCENE_NAME[P.meta.scene] || P.meta.title || '프로젝트')}<i>${trim(P.site.w, 0)}×${trim(P.site.h, 0)}m · 도로 ${P.roads.length} · 가구 ${m.blocks} · 건물 ${m.buildings}</i></div>` +
-      it('newproject', 'newfile', '새 프로젝트…', '대상지 종류를 골라 새로 시작') + it('openfile', 'upload', '작업 파일 열기…', '저장해 둔 .json 불러오기') + it('savefile', 'download', '작업 파일 저장', '나중에 이어서 할 수 있는 .json') +
+      it('newproject', 'newfile', '새 프로젝트…', '대상지 종류를 골라 새로 시작') + it('openfile', 'upload', '작업 파일 열기…', '저장해 둔 .json 불러오기') + it('savefile', 'download', '작업 파일 저장', '나중에 이어서 할 수 있는 .json') + it('online', 'folder', '계정·온라인 저장…', '로그인해 서버에 저장, 과제 제출') +
       '<hr><div class="pt2">내보내기</div>' + it('exportsvg', 'file', '평면도 (SVG)', '벡터 도면 · 1:1000 · 지금 표현 그대로') + it('exportsecsvg', 'file', '가로 단면 (SVG)', '벡터 도면 · 1:100 · 지금 열린 단면') + it('exportsec', 'image', '가로 단면 (PNG)', '화면에 보이는 그대로의 그림') + it('export3d', 'image', '3D 장면 (PNG)', '지금 보이는 시점') + it('airender', 'spark', 'AI 렌더 (Gemini)', '지금 시점의 매스를 그대로 둔 사실적 그림') + it('exportmodel', 'cube', '3D 모델 (GLB·DAE·OBJ)', 'SketchUp·Rhino·Blender에서 여는 모형') +
       '<hr>' + it('resetscene', 'reset', '처음 상태로 되돌리기', '이 대상지를 처음 열었을 때의 배치로') + it('clearall', 'trash', '전체 지우기', '도로·건물·시설물을 모두 지우고 빈 터로', 'warn'), 'menu proj');
   }
@@ -1518,7 +1518,7 @@
     if (app.underlay) rows.push(['underlay', '지도 밑그림']);
     const it = (act, ic, name) => `<button class="mi" data-act="${act}">${icon(ic, 16)}<span><b>${name}</b></span></button>`;
     ui.pop(anchor, '<div class="pt2">보이는 요소</div><div class="grid2">' + rows.map(([k, n]) => `<label class="lyr"><input type="checkbox" data-layer="${k}"${L[k] ? ' checked' : ''}><span>${n}</span></label>`).join('') + '</div><hr>' +
-      it('sun', 'sun', '음영분석') + '<hr><div class="pt2">프로젝트</div>' + it('newproject', 'newfile', '새 프로젝트…') + it('openfile', 'upload', '작업 파일 열기…') + it('savefile', 'download', '작업 파일 저장') +
+      it('sun', 'sun', '음영분석') + '<hr><div class="pt2">프로젝트</div>' + it('newproject', 'newfile', '새 프로젝트…') + it('openfile', 'upload', '작업 파일 열기…') + it('savefile', 'download', '작업 파일 저장') + it('online', 'folder', '계정·온라인 저장…') +
       '<hr><div class="pt2">내보내기</div>' + it('exportsvg', 'file', '평면도 (SVG·벡터)') + it('exportsecsvg', 'file', '가로 단면 (SVG·벡터)') + it('exportsec', 'image', '가로 단면 (PNG)') + it('export3d', 'image', '3D 장면 (PNG)') + it('airender', 'spark', 'AI 렌더 (Gemini)') + it('exportmodel', 'cube', '3D 모델 (GLB·DAE·OBJ)') +
       '<hr>' + it('resetscene', 'reset', '처음 상태로 되돌리기') + it('clearall', 'trash', '전체 지우기') + '<hr>' + it('help', 'help', '사용법'), 'menu');
   }
@@ -1639,6 +1639,44 @@
   }
   function openFile() {
     ui.dialog('작업 파일 불러오기', '<p>저장해 둔 .json 파일을 고르거나, 복사해 둔 내용을 붙여 넣으세요. 지금 화면의 계획은 불러온 계획으로 바뀝니다.</p><input type="file" id="fileIn" accept=".json,application/json" aria-label="작업 파일 고르기"><textarea id="pasteIn" rows="6" placeholder="복사해 둔 작업 파일 내용 붙여 넣기" aria-label="작업 파일 내용 붙여 넣기"></textarea><p class="err" id="openErr" hidden></p>', '<button class="btn pri" data-act="doopen">불러오기</button><button class="btn" data-act="closedlg">취소</button>');
+  }
+  /* 계정·온라인 저장(연구실 서버, 2026-12-12): 연구실 홈페이지 주소(urban.korea.ac.kr/urbify/)에서 연구실이 함께 쓰는
+     /apps/client.js를 불러 Google 로그인·프로젝트 5개 저장·과제 제출 창을 띄운다. 작업은 작업 파일과 같은 내용(exportProject). */
+  const ONLINE_HOST = 'urban.korea.ac.kr';
+  let onlineReady = null;
+  function onlineLoad() {
+    if (onlineReady) return onlineReady;
+    onlineReady = new Promise((ok, no) => {
+      if (window.UrbanApps) return ok(window.UrbanApps);
+      const s = document.createElement('script');
+      s.src = '/apps/client.js'; s.onload = () => (window.UrbanApps ? ok(window.UrbanApps) : no(new Error('no client'))); s.onerror = () => no(new Error('no client'));
+      document.head.appendChild(s);
+    }).then((U) => U.mount({ app: 'urbify', title: () => app.P.meta.title || '', getWork: () => app.exportProject(),
+      setWork: (P) => { if (!app.validProject(P)) throw new Error('작업 파일 형식이 아닙니다.'); app.load(P); } }));
+    onlineReady.catch(() => { onlineReady = null; });
+    return onlineReady;
+  }
+  function onlineOpen(task) {
+    if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') { ui.toast(`계정·온라인 저장은 ${ONLINE_HOST}/urbify/ 에서 쓸 수 있습니다.`); return; }
+    onlineLoad().then((U) => U.open(task ? { task } : undefined), () => ui.toast(`계정·온라인 저장은 ${ONLINE_HOST}/urbify/ 에서 쓸 수 있습니다.`));
+  }
+  ui.onlineOpen = onlineOpen;
+  /* 옛 주소(ohjooseok.github.io)에서 열면 새 주소를 알린다. 브라우저 자동 저장은 주소마다 따로여서 옮겨지지 않는다 */
+  function movedNote() {
+    if (location.hostname !== 'ohjooseok.github.io') return;
+    const to = `https://${ONLINE_HOST}${location.pathname}${location.search}${location.hash}`;
+    const bar = document.createElement('div');
+    bar.setAttribute('role', 'note');
+    bar.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#0071e3;color:#fff;font:13px/1.5 "Noto Sans KR",system-ui,sans-serif;padding:7px 40px 7px 14px;text-align:center';
+    bar.innerHTML = `Urbify는 <a href="${to}" style="color:#fff;font-weight:700">${ONLINE_HOST}/urbify/</a>로 옮겼습니다. 이 주소의 자동 저장은 옮겨지지 않으니, 작업 중이면 [프로젝트 → 작업 파일 저장] 후 새 주소에서 여세요. <button type="button" aria-label="닫기" style="position:absolute;right:8px;top:4px;background:none;border:0;color:#fff;font-size:18px;cursor:pointer">×</button>`;
+    bar.querySelector('button').onclick = () => bar.remove();
+    document.body.appendChild(bar);
+  }
+  /* 과제 링크(?a=<과제>)로 열면 계정 창에서 그 과제를 골라 둔다 */
+  function taskLink() {
+    let a = null;
+    try { const q = new URLSearchParams(location.search); a = q.get('a'); if (a && /^[0-9a-f]{16}$/.test(a)) { q.delete('a'); history.replaceState(history.state, '', location.pathname + (q.toString() ? `?${q}` : '') + location.hash); } else a = null; } catch (e) { a = null; }
+    if (a) setTimeout(() => onlineOpen(a), 600);
   }
   function loadJSON(txt) {
     let P = null;
@@ -2009,6 +2047,7 @@
     undo() { app.undo(); },
     redo() { app.redo(); },
     savefile() { ui.closePop(); saveFile(); },
+    online() { ui.closePop(); onlineOpen(); },
     openfile() { ui.closePop(); openFile(); },
     exportsvg() { ui.closePop(); exportSVG(); },
     exportmodel() { modelDlg(); },
@@ -2206,6 +2245,7 @@
   }
 
   ui.init = function () {
+    setTimeout(() => { movedNote(); taskLink(); }, 0);
     $$('[data-ico]').forEach((el) => el.insertAdjacentHTML('afterbegin', icon(el.dataset.ico, 17)));
     bindSheet();
     bindTraffic();
