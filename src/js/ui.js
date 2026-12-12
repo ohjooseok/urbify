@@ -56,12 +56,12 @@
       range(label, v, set, o) {
         const i = bind((raw) => set(parseFloat(raw)));
         const shown = o.fmt === 'time' ? UDS.fmtTime(v) : v + (o.sfx || '');
-        return this.row(label, `<span class="rg"><input type="range" data-b="${i}" data-live="1" data-sfx="${esc(o.sfx || '')}" data-fmt="${esc(o.fmt || '')}"${o.fmt === 'time' ? ' data-sun="1"' : ''} data-k="${esc(o.k || label)}" min="${o.min}" max="${o.max}" step="${o.step}" value="${v}"><output>${shown}</output></span>`, o.note);
+        return this.row(label, `<span class="rg"><input type="range" data-b="${i}" data-live="1" data-sfx="${esc(o.sfx || '')}" data-fmt="${esc(o.fmt || '')}"${o.fmt === 'time' ? ' data-sun="1"' : ''} data-k="${esc(o.k || label)}" min="${o.min}" max="${o.max}" step="${o.step}" value="${v}"><output>${shown}</output></span>${o.extra || ''}`, o.note);
       },
       color(label, v, set, o) {
         o = o || {};
         const i = bind((raw) => set(raw));
-        return this.row(label, `<span class="cw"><input type="color" data-b="${i}" data-live="1" data-k="${esc(o.k || label)}" value="${esc(v)}"><code>${esc(v)}</code></span>`);
+        return this.row(label, `<span class="cw"><input type="color" data-b="${i}" data-live="1" data-k="${esc(o.k || label)}" value="${esc(v)}"><code>${esc(v)}</code></span>${o.extra || ''}`, o.note);
       },
       ro(label, html) { return `<div class="row ro"><span class="lb">${label}</span><span class="ctl val">${html}</span></div>`; },
       head(title, extra) { return `<div class="h"><b>${title}</b>${extra || ''}</div>`; },
@@ -122,7 +122,8 @@
   const VNAME = { '2d': '평면', '3d': '3D', sec: '단면' };
   /* 화면마다 표현(채색·선 도면)을 따로 고르는 픽토그램 한 쌍(평면·3D 이름표 옆, 단면 머리줄) */
   const vmodeHTML = (k) => `<span class="seg mode vmode" role="group" aria-label="${VNAME[k]} 표현">` +
-    [['color', 'shade', '채색'], ['line', 'wire', '선 도면']].map(([m, ic, n]) => `<button data-vmode="${m}" data-vk="${k}" aria-pressed="${app.modeOf(k) === m}" aria-label="${VNAME[k]} ${n}" data-tip="${VNAME[k]} ${n}">${picto(ic, 22)}</button>`).join('') + '</span>';
+    [['color', 'shade', '채색'], ['line', 'wire', '선 도면']].map(([m, ic, n]) => `<button data-vmode="${m}" data-vk="${k}" aria-pressed="${app.modeOf(k) === m}" aria-label="${VNAME[k]} ${n}" data-tip="${VNAME[k]} ${n}">${picto(ic, 22)}</button>`).join('') +
+    (k === '3d' ? `<button data-act="present" aria-label="발표 화면" data-tip="발표 화면(사실적 재질·사람·차량·눈높이 걷기·VR)">${picto('cube', 22)}</button>` : '') + '</span>';
   /* 대상지 단추의 열쇠: 임의생성은 성격(도시·구도심)까지 */
   const sceneKey = (P) => (P.meta.scene === 'random' ? 'random:' + (P.meta.family || (P.meta.pattern === 'old' ? 'old' : 'new')) : P.meta.scene);
   const palNarrow = () => window.matchMedia('(max-width: 1120px)').matches;
@@ -316,7 +317,7 @@
   const layerRows = () => {
     const rows = [['buildings', '건물'], ['trees', '수목'], ['furniture', '가로시설물·가로등·전주'], ['shadows', '그림자(채색에서만)'], ['labels', '글자(도로·용도 이름, 평면)'], ['utilities', '지하시설(평면에 표시, 3D는 투시)']];
     if (app.underlay) rows.push(['underlay', '지도 밑그림 겹쳐 보기(평면)']);
-    if (app.ctxData()) { rows.push(['ctx', '현황 건물(실제 지역)']); if (app.ctxData().par.length) rows.push(['parcels', '지적(필지 경계·지목)']); }
+    if (app.ctxData()) { rows.push(['ctx', '현황 건물(실제 지역)']); rows.push(['yardPk', '외부공간(추정) · 주차장'], ['yardPz', '외부공간(추정) · 옥외공간(광장·마당)'], ['yardGr', '외부공간(추정) · 조경']); if (app.ctxData().par.length) rows.push(['parcels', '지적(필지 경계·지목)']); }
     return rows;
   };
   const swb = (act, arg, on, label) => `<button class="psw sm" role="switch" aria-checked="${on ? 'true' : 'false'}" data-act="${act}"${arg ? ` data-arg="${arg}"` : ''} aria-label="${label}"><i></i></button>`;
@@ -821,13 +822,7 @@
       const cm = app.matDef(v);
       set('material', v); set('wallColor', cm ? cm.color : C.MATERIALS[v].color);
     }, mopts, app.isCustomMat(st.material) ? { note: '이미지로 만든 재료: 그 위에 창·1층·간판을 그림' } : undefined);
-    const cm = app.isCustomMat(st.material) ? app.matDef(st.material) : null;
-    if (cm) {
-      const o = { min: 0.05, max: 50, step: 0.05, unit: 'm' };
-      h += f.row('무늬 크기', `<span class="cmsz">${f.numIn(cm.tile[0], (v) => { cm.tile[0] = v; }, { ...o, k: 'cmw', aria: '무늬 가로' })}<i>×</i>${f.numIn(cm.tile[1], (v) => { cm.tile[1] = v; }, { ...o, k: 'cmh', aria: '무늬 세로' })}</span>`, '그림 한 장이 벽에서 덮는 가로×세로(실제 크기). 이 재료를 쓰는 모든 건물에 함께 적용');
-      h += f.chk('거울 반복', !!cm.mirror, (v) => { cm.mirror = v; }, { note: '한 장 건너 좌우·위아래로 뒤집어 붙여 이음매를 숨김', on: cm.mirror ? '켬' : '끔' });
-      h += `<div class="rowbtn"><button class="btn sm quiet" data-act="matdel" data-arg="${esc(cm.id)}">${icon('close', 12)}재료 '${esc(cm.name)}' 지우기</button></div>`;
-    }
+    h += cmFields(f, app.isCustomMat(st.material) ? app.matDef(st.material) : null);
     h += f.color('벽 색', st.wallColor, (v) => { set('wallColor', v); });
     h += f.sel('창 형식', st.win, (v) => { set('win', v); }, Object.entries(C.WIN));
     h += f.range('창 면적비', Math.round(st.wwr * 100), (v) => { set('wwr', v / 100); }, { min: 10, max: 90, step: 5, sfx: '%' });
@@ -835,6 +830,15 @@
     h += f.sel('간판', st.sign, (v) => { set('sign', v); }, Object.entries(C.SIGN));
     h += f.chk('차양', !!st.canopy, (v) => { set('canopy', v); }, { on: st.canopy ? '있음' : '없음' });
     h += f.sel('지붕', st.roof, (v) => { set('roof', v); }, Object.entries(C.ROOF));
+    return h;
+  }
+  /* 이미지로 만든 재료의 무늬 크기·거울 반복·지우기(그 재료를 쓰는 모든 건물에 함께 적용) */
+  function cmFields(f, cm) {
+    if (!cm) return '';
+    const o = { min: 0.05, max: 50, step: 0.05, unit: 'm' };
+    let h = f.row('무늬 크기', `<span class="cmsz">${f.numIn(cm.tile[0], (v) => { cm.tile[0] = v; }, { ...o, k: 'cmw', aria: '무늬 가로' })}<i>×</i>${f.numIn(cm.tile[1], (v) => { cm.tile[1] = v; }, { ...o, k: 'cmh', aria: '무늬 세로' })}</span>`, '그림 한 장이 벽에서 덮는 가로×세로(실제 크기). 이 재료를 쓰는 모든 건물에 함께 적용');
+    h += f.chk('거울 반복', !!cm.mirror, (v) => { cm.mirror = v; }, { note: '한 장 건너 좌우·위아래로 뒤집어 붙여 이음매를 숨김', on: cm.mirror ? '켬' : '끔' });
+    h += `<div class="rowbtn"><button class="btn sm quiet" data-act="matdel" data-arg="${esc(cm.id)}">${icon('close', 12)}재료 '${esc(cm.name)}' 지우기</button></div>`;
     return h;
   }
   const stat = (label, val, sub) => `<div class="stat"><span>${label}</span><b>${val}</b>${sub ? `<i>${sub}</i>` : ''}</div>`;
@@ -850,14 +854,14 @@
       (S.off ? `<br>지운 현황 건물 ${trim(S.off, 0)}동 <button class="btn sm quiet" data-act="ctxrestore">모두 되살리기</button>` : '') + '</p>';
     h += `<div class="cxmode"><div class="seg" role="group" aria-label="현황 건물 표현">${X.MODES.map(([k, n]) => `<button data-act="ctxmode" data-arg="${k}" aria-pressed="${mode === k}"${line ? ' disabled' : ''}>${n}</button>`).join('')}</div></div>`;
     if (mode !== 'gray' && !line) h += `<div class="cxleg">${X.legend(mode).map(([k, n, c]) => `<span><i style="background:${swc(c)}"></i>${n}<em>${trim(S.cls[k] || 0, 0)}</em></span>`).join('')}</div>`;
-    h += `<p class="lead tip">${esc(cx.src)} · 중심 ${cx.lat.toFixed(5)}, ${cx.lon.toFixed(5)}.${S.est ? ` 높이·층수 정보가 없는 ${trim(S.est, 0)}동은 어림값으로 세웠습니다(건물을 눌러 층수를 고칠 수 있음, 표현 '높이 근거'로 확인).` : ''} 지형(경사)은 반영하지 않습니다.${mode === 'fac' ? ' 입면(재료·창·1층·간판·지붕)은 층수·건축면적·평면 모양·용도·면한 길로 추정한 것입니다(건물을 눌러 유형·변주를 고칠 수 있음).' : ''}${cx.attr ? ` 자료 ${esc(cx.attr)}.` : ''}</p>`;
+    h += `<p class="lead tip">${esc(cx.src)} · 중심 ${cx.lat.toFixed(5)}, ${cx.lon.toFixed(5)}.${S.est ? ` 높이·층수 정보가 없는 ${trim(S.est, 0)}동은 어림값으로 세웠습니다(건물을 눌러 층수를 고칠 수 있음, 표현 '높이 근거'로 확인).` : ''} 지형(경사)은 반영하지 않습니다.${mode === 'fac' ? ' 입면(재료·창·1층·간판·지붕)은 층수·건축면적·평면 모양·용도·면한 길로 추정한 것입니다(건물을 눌러 유형·변주를 바꾸거나 재료·색·창·지붕 등을 직접 고를 수 있음).' : ''}${cx.attr ? ` 자료 ${esc(cx.attr)}.` : ''}</p>`;
     return h;
   }
   /* 현황 건물 하나: 건축물대장 속성. 바꿀 수는 없고 지울(철거할) 수 있다 */
   function paneCtx(f, b) {
     const X = UDS.Ctx, use = X.useOf(b.pc), cx = app.ctxData();
     const title = b.nm ? (b.dn && b.dn !== b.nm ? `${b.nm} ${b.dn}` : b.nm) : use.name;
-    let h = phead('city', title, `현황 건물 · ${esc(use.name)}`, tipI('현황 건물은 지상 층수만 고칠 수 있고, 지울(철거할) 수 있습니다. 이 자리에 새 건물을 놓거나 가구 용도를 정하면 철거된 것으로 보고 점선 윤곽만 남깁니다.') + `<button class="ibtn" data-act="ctxdel" data-arg="${esc(b.id)}" title="이 건물 지우기(철거)" aria-label="현황 건물 지우기">${icon('trash', 16)}</button>`);
+    let h = phead('city', title, `현황 건물 · ${esc(use.name)}`, tipI('현황 건물은 지상 층수와 입면(재료·색·창·1층·간판·지붕)을 고칠 수 있고, 지울(철거할) 수 있습니다. 이 자리에 새 건물을 놓거나 가구 용도를 정하면 철거된 것으로 보고 점선 윤곽만 남깁니다.') + `<button class="ibtn" data-act="ctxdel" data-arg="${esc(b.id)}" title="이 건물 지우기(철거)" aria-label="현황 건물 지우기">${icon('trash', 16)}</button>`);
     const hEst = !b.fix && (b.est === 'h' || b.est === 'all' || b.est === 'g'), flEst = !b.fix && (b.est === 'fl' || b.est === 'all' || b.est === 'g');
     h += '<div class="stats">' +
       stat('층수', `${b.fl}층`, b.fix ? '직접 고침' : flEst ? '어림값' : b.ug ? `지하 ${b.ug}층` : '지상') +
@@ -885,16 +889,53 @@
     if (cx) h += `<p class="lead tip">자료: ${esc(cx.src)} (${esc(cx.date)} 받음)</p>`;
     return h;
   }
-  /* 현황 건물의 추정 입면: 유형 고르기 · 다른 변주 · 요약 · 근거 */
+  /* 현황 건물의 추정 입면: 유형 고르기 · 다른 변주 · 요약 · 재료·벽 색·창·창 면적비·1층·간판·차양·지붕·지붕 색 직접 고르기 · 근거.
+     고르기 칸의 맨 위 '자동 · …'은 추정값(고른 값을 지우면 돌아갈 값). 색·창 면적비는 고친 것만 옆에 '자동으로' 단추 */
   function ctxFacHTML(f, b) {
     const Fc = UDS.Fac, map = app.ctxFac ? app.ctxFac() : null, d = map && map.get(b.id);
     if (!Fc || !d) return '';
-    const ov = (app.P.ctx && app.P.ctx.fa && app.P.ctx.fa[b.id]) || {};
-    let h = f.head('입면 (추정)' + tipI('외관 자료가 없어 층수·건축면적·평면 모양·주용도·받을 때 면한 길로 건물 유형을 정하고, 유형마다 흔한 재료·색·창·1층·간판·지붕 가운데 하나를 골라 입혔습니다. 유형을 바꾸거나 다른 변주를 고를 수 있습니다(되돌리기·저장 따름). 3D 표현이 [입면]일 때 보입니다.'),
-      ov.t || ov.v ? `<button class="btn sm" data-act="ctxfareset" data-arg="${esc(b.id)}">${icon('reset', 13)}자동으로</button>` : '');
-    h += f.sel('입면 유형', ov.t || '', (v) => { const P = app.P; if (!P.ctx) return false; const fa = { ...(P.ctx.fa || {}) }, cur = { ...(fa[b.id] || {}) }; if (v) cur.t = v; else delete cur.t; if (Object.keys(cur).length) fa[b.id] = cur; else delete fa[b.id]; P.ctx.fa = fa; },
+    const id = b.id, fa0 = (app.P.ctx && app.P.ctx.fa && app.P.ctx.fa[id]) || {}, ov = fa0.st || {}, st = d.st;
+    const has = (k) => ov[k] !== undefined;
+    const au = (k) => (has(k) && app.ctxFacAuto(id, k)) || d; // 이 값을 고르지 않았다면
+    const put = (o) => app.ctxFaPatch(id, { st: o });
+    const back = (k, name) => (has(k) ? `<button class="ibtn sm" data-act="ctxfakey" data-arg="${esc(id)}|${k}" title="${name}: 추정값으로" aria-label="${name} 추정값으로">${icon('reset', 12)}</button>` : '');
+    const anyOv = fa0.t || fa0.v || Object.keys(ov).length;
+    let h = f.head('입면 (추정)' + tipI('외관 자료가 없어 층수·건축면적·평면 모양·주용도·받을 때 면한 길로 건물 유형을 정하고, 유형마다 흔한 재료·색·창·1층·간판·지붕 가운데 하나를 골라 입혔습니다. 유형·변주를 바꾸거나, 아래에서 재료·색·창·1층·간판·차양·지붕을 직접 고를 수 있습니다. 직접 고른 값은 다른 변주를 골라도 그대로입니다(되돌리기·저장 따름). 3D 표현이 [입면]일 때 보입니다.'),
+      anyOv ? `<button class="btn sm" data-act="ctxfareset" data-arg="${esc(id)}">${icon('reset', 13)}자동으로</button>` : '');
+    h += f.sel('입면 유형', fa0.t || '', (v) => app.ctxFaPatch(id, { t: v }),
       [['', `자동 · ${Fc.TYPES[d.auto].name}`]].concat(Fc.ORDER.map((k) => [k, Fc.TYPES[k].name])));
-    h += `<div class="facrow"><span class="facsum">${esc(Fc.summary(d))}</span><button class="btn sm" data-act="ctxvar" data-arg="${esc(b.id)}" title="같은 유형에서 재료·색·창·간판을 다시 고릅니다">${icon('shuffle', 13)}다른 변주${d.v ? ` <em>${d.v + 1}</em>` : ''}</button></div>`;
+    h += `<div class="facrow"><span class="facsum">${esc(Fc.summary(d))}</span><button class="btn sm" data-act="ctxvar" data-arg="${esc(id)}" title="같은 유형에서 재료·색·창·간판을 다시 고릅니다(직접 고른 값은 그대로)">${icon('shuffle', 13)}다른 변주${d.v ? ` <em>${d.v + 1}</em>` : ''}</button></div>`;
+    // 외장 재료: 기본 재료 + 이미지로 만든 재료 + 새로 만들기. 재료를 바꾸면 벽 색은 그 재료의 색으로
+    const cms = app.mats();
+    h += f.sel('외장 재료', ov.material || '', (v) => {
+      if (v === '__new') {
+        if (cms.length >= C.CMAT_MAX) { ui.toast(`이미지 재료는 프로젝트마다 ${C.CMAT_MAX}개까지 만들 수 있습니다. 쓰지 않는 재료를 지우고 만드세요.`); return; }
+        setTimeout(() => UDS.MatDlg.open((mid) => { app.ctxFaPatch(id, { st: { material: mid, wallColor: null } }); app.changed(); }), 0);
+        return; // 고르기 칸은 다시 그릴 때 원래 재료로 돌아간다
+      }
+      return put({ material: v || null, wallColor: null });
+    }, [['', `자동 · ${Fc.matName(au('material').st.material)}`]].concat(C.MAT_ORDER.map((k) => [k, C.MATERIALS[k].name]), cms.map((m) => [m.id, '이미지 · ' + m.name]), [['__new', '+ 이미지로 새 재료…']]),
+    app.isCustomMat(st.material) ? { note: '이미지로 만든 재료: 그 위에 창·1층·간판을 그림' } : undefined);
+    h += cmFields(f, app.isCustomMat(st.material) ? app.matDef(st.material) : null);
+    h += f.color('벽 색', st.wallColor, (v) => put({ wallColor: v }), { extra: back('wallColor', '벽 색') });
+    h += f.sel('창 형식', ov.win || '', (v) => put({ win: v || null }), [['', `자동 · ${C.WIN[au('win').st.win]}`]].concat(Object.entries(C.WIN)),
+      { note: '커튼월을 고르면 재료가 유리로, 유리를 고르면 창이 커튼월로 따라 바뀜(둘 다 고르면 고른 대로)' });
+    h += f.range('창 면적비', Math.round(st.wwr * 100), (v) => put({ wwr: v / 100 }), { min: 10, max: 90, step: 1, sfx: '%', extra: back('wwr', '창 면적비') });
+    h += f.sel('1층 유형', ov.ground || '', (v) => put({ ground: v || null }), [['', `자동 · ${C.GROUND[au('ground').st.ground]}`]].concat(Object.entries(C.GROUND)),
+      d.fr.length ? undefined : { note: '길에 면한 변이 없는 건물은 가장 긴 변을 앞면으로 삼아 1층·간판·차양을 그림' });
+    h += f.sel('간판', ov.sign || '', (v) => put({ sign: v || null }), [['', `자동 · ${C.SIGN[au('sign').st.sign]}`]].concat(Object.entries(C.SIGN)));
+    h += f.sel('차양', has('canopy') ? (ov.canopy ? '1' : '0') : '', (v) => put({ canopy: v === '' ? null : v === '1' }), [['', `자동 · ${au('canopy').st.canopy ? '있음' : '없음'}`], ['1', '있음'], ['0', '없음']],
+      d.floors > 1 ? undefined : { note: '단층 건물에는 차양을 그리지 않음' });
+    const ar = au('roof'), ropts = [['', `자동 · ${Fc.roofName(ar.pitch ? ar.pitch.kind : 'flat')}`], ['flat', '평지붕']];
+    if (d.canPitch || ov.roof === 'gable' || ov.roof === 'hip') ropts.push(['gable', '박공지붕'], ['hip', '모임지붕']);
+    h += f.sel('지붕', ov.roof || '', (v) => put({ roof: v || null, roofColor: null }), ropts,
+      d.canPitch ? { note: '경사지붕은 평면을 감싸는 사각형 위에 얹음(처마 0.45m)' } : { note: '평면이 사각형에 가깝지 않거나 가운데가 빈 건물은 평지붕만 됨' });
+    h += f.color('지붕 색', st.roofColor, (v) => put({ roofColor: v }), { extra: back('roofColor', '지붕 색') });
+    const md = app.state.ctxMode || 'fac';
+    if (md !== 'fac') {
+      const mn = (UDS.Ctx.MODES.find((x) => x[0] === md) || [md, md])[1];
+      h += `<p class="lead tip">지금 현황 건물 표현이 [${esc(mn)}]이라 3D에 입면이 보이지 않습니다. <button class="btn sm quiet" data-act="ctxmode" data-arg="fac">입면으로 보기</button></p>`;
+    }
     h += `<p class="lead tip">근거: ${esc(d.why.join(' · '))} → ${esc(Fc.TYPES[d.auto].name)}${d.fixed ? ` (직접 고침: ${esc(Fc.TYPES[d.t].name)})` : ''}</p>`;
     return h;
   }
@@ -1430,6 +1471,8 @@
       return cap('화면 배치') + it('viewsw', 'split', '평면과 3D 나란히', { check: st.view === 'split' }) + it('viewsw', '2d', '평면만', { check: st.view === '2d' }) + it('viewsw', '3d', '3D만', { check: st.view === '3d' }) +
         cap('크게 보기 (Esc로 되돌림)') + it('max', '2d', '평면', { check: st.max === '2d' }) + it('max', '3d', '3D', { check: st.max === '3d' }) + it('max', 'sec', '가로 단면', { check: st.max === 'sec' }) +
         sep + cap('표현 (화면마다 이름 옆에서도 바꿈)') + it('setmode', 'color', '모든 화면 채색', { check: st.mode === 'color' }) + it('setmode', 'line', '모든 화면 선 도면', { check: st.mode === 'line' }) + it('layers', null, '레이어…', { ic: 'layers' }) +
+        it('present', null, '발표 화면(사실적 재질·걷기·VR)…', { ic: 'cube' }) +
+        cap('3D 선 도면 선 굵기') + [[0.7, '가늘게'], [1, '보통'], [1.5, '굵게']].map(([w, n]) => it('linew', String(w), n, { check: (st.lineW || 1) === w })).join('') +
         (app.ctxData() ? sep + cap('현황 건물 표현') + UDS.Ctx.MODES.map(([k, n]) => it('ctxmode', k, n, { check: st.ctxMode === k, dis: line })).join('') : '') +
         sep + it('shadow', null, '그림자', { check: !!L.shadows && !line, dis: line }) + it('traffic', null, '3D 오브젝트(사람·차량)', { check: !!st.traffic.on }) + it('sun', null, '음영분석(시각·날짜·조명)…', { ic: 'sun' }) +
         sep + it('fit2d', null, '대상지 전체 보기', { ic: 'fit' }) + (palNarrow() ? '' : it('panel', 'L', '왼쪽 메뉴', { check: !st.hideL }) + it('panel', 'R', '오른쪽 패널', { check: !st.hideR })) +
@@ -1448,7 +1491,7 @@
     const L = app.state.layers;
     const rows = [['buildings', '건물'], ['trees', '수목'], ['furniture', '가로시설물·가로등·전주'], ['shadows', '그림자(채색에서만)'], ['labels', '글자(도로·용도 이름, 평면)'], ['utilities', '지하시설(평면에 표시, 3D는 투시)']];
     if (app.underlay) rows.push(['underlay', '지도 밑그림 겹쳐 보기(평면)']);
-    if (app.ctxData()) { rows.push(['ctx', '현황 건물(실제 지역)']); if (app.ctxData().par.length) rows.push(['parcels', '지적(필지 경계·지목)']); }
+    if (app.ctxData()) { rows.push(['ctx', '현황 건물(실제 지역)']); rows.push(['yardPk', '외부공간(추정) · 주차장'], ['yardPz', '외부공간(추정) · 옥외공간(광장·마당)'], ['yardGr', '외부공간(추정) · 조경']); if (app.ctxData().par.length) rows.push(['parcels', '지적(필지 경계·지목)']); }
     ui.pop(anchor, '<div class="pt2">보이는 요소</div>' + rows.map(([k, n]) => `<label class="lyr"><input type="checkbox" data-layer="${k}"${L[k] ? ' checked' : ''}><span>${n}</span></label>`).join(''), 'narrow');
   }
   /* 프로젝트 메뉴: 새로 만들기·열기·저장 / 내보내기 / 초기화·전체 지우기. 계획 전체에 걸친 일은 모두 여기에 모은다 */
@@ -1514,7 +1557,7 @@
   function morePop(anchor) {
     const L = app.state.layers;
     const rows = [['buildings', '건물'], ['trees', '수목'], ['furniture', '가로시설물'], ['shadows', '그림자'], ['labels', '글자'], ['utilities', '지하시설']];
-    if (app.ctxData()) { rows.push(['ctx', '현황 건물']); if (app.ctxData().par.length) rows.push(['parcels', '지적']); }
+    if (app.ctxData()) { rows.push(['ctx', '현황 건물']); rows.push(['yardPk', '외부공간 · 주차장'], ['yardPz', '외부공간 · 광장·마당'], ['yardGr', '외부공간 · 조경']); if (app.ctxData().par.length) rows.push(['parcels', '지적']); }
     if (app.underlay) rows.push(['underlay', '지도 밑그림']);
     const it = (act, ic, name) => `<button class="mi" data-act="${act}">${icon(ic, 16)}<span><b>${name}</b></span></button>`;
     ui.pop(anchor, '<div class="pt2">보이는 요소</div><div class="grid2">' + rows.map(([k, n]) => `<label class="lyr"><input type="checkbox" data-layer="${k}"${L[k] ? ' checked' : ''}><span>${n}</span></label>`).join('') + '</div><hr>' +
@@ -1711,6 +1754,7 @@
       const df = $('#dialog .df'); if (df) df.insertAdjacentHTML('afterbegin', '<button class="btn pri" data-act="copydlg">SVG 코드 복사</button>');
     });
   }
+  ui.exportImage = (title, url, name) => { if (canDownload) showImage(title, url, name); else soon(askHost(), 1500).then(() => showImage(title, url, name)); }; // 발표 화면 그림 등
   function exportCanvas(which) {
     let cv = null, name = '';
     const TH = UDS.TH, dk = !!(TH && TH.inkOn());
@@ -1753,6 +1797,7 @@
   function helpDlg() {
     ui.dialog('사용법', '<ul class="help">' +
       '<li><b>대상지</b>는 왼쪽 메뉴의 [대상지]에서 고릅니다. 도시(가상), 구도심(가상), 누를 때마다 새로 만드는 임의생성(가상), 아무것도 없는 빈 대상지, 지도에서 고른 실제 지역([지도에서 삽입]) 가운데 하나로 시작합니다. 지도 캡처 그림에서 도로를 읽어 만드는 대상지는 [프로젝트 → 새 프로젝트]에 있습니다.</li>' +
+      '<li><b>현황 건물</b>(실제 지역): 건물을 누르면 속성에서 지상 층수와 입면을 고칠 수 있습니다. 입면 유형·다른 변주 외에 외장 재료(이미지 재료 포함)·벽 색·창 형식·창 면적비·1층 유형·간판·차양·지붕·지붕 색을 직접 고르면 그 값만 고정되고 나머지는 추정 그대로입니다. [자동으로]는 모두 되돌립니다. 3D 표현이 [입면]일 때 보입니다.</li>' +
       '<li><b>도로 잇기</b>: 도로를 고르면 두 끝에 동그라미 손잡이가 보입니다(다른 도로에 닿지 않은 끝은 속을 칠함). 손잡이를 끌어 다른 도로의 끝에 놓으면 이어지고, 단면이 같으면 한 도로로 합칩니다(이름은 실제 이름 쪽). 다른 도로 위에 놓으면 T자 교차로가 됩니다. Ctrl+Z로 되돌립니다.</li><li><b>실제 지역</b>: [대상지]의 [지도에서 삽입](또는 [프로젝트] 메뉴)에서 장소를 찾고 지도를 끌어 가운데 사각형을 대상지에 맞춘 뒤 [대상지 만들기]를 누릅니다. 인증키 없이 공개 지도 자료(Overture Maps·OpenStreetMap)로 건물 윤곽과 도로 중심선(따로 그려진 양방향 차도는 하나로, 원형 교차로는 회전교차로로)을 세우고, 층수·높이 자료가 없는 건물은 용도와 건축면적으로 어림합니다. 브이월드 인증키가 있으면 건물(GIS건물통합정보)의 층수·높이·용도·사용승인일과 지적(연속지적도)으로 세웁니다. 오른쪽 [현황]에서 입면·단색·용도·층수·건축 연도·높이 근거로 칠해 보고, 현황 건물을 눌러 속성을 보거나 지상 층수·입면 유형을 고칩니다. 입면(재료·창·1층·간판·지붕)은 외관 자료가 없어 층수·건축면적·평면 모양·용도·면한 길로 추정해 입힌 것입니다. 가구에 건물을 놓거나 용도를 정하면 그 자리의 현황 건물은 철거된 것으로 보고 점선 윤곽만 남깁니다.</li>' +
       '<li><b>작업 순서·계획 목표</b>: 속성 탭 맨 위의 작업 순서(대상지 → 도로망 → 용도·밀도 → 건축물 → 가로 단면 → 법규 검토)가 끝낸 단계를 표시하고 다음 할 일을 알려 줍니다. 지표 탭의 [계획 목표]에 용적률·건폐율·도로율·공원·녹지율·인구 목표를 넣으면 지금 계획과 견주어 막대로 보여 줍니다(목표는 계획과 함께 저장).</li>' +
       '<li><b>메뉴 막대</b>(왼쪽 위 로고 아래): [프로젝트]에는 새 프로젝트·작업 파일 열기·저장·내보내기·처음 상태로 되돌리기·전체 지우기가, [편집]에는 되돌리기·도구·지우기·빈 가구 채우기가, [보기]에는 화면 배치·크게 보기·표현·레이어·그림자·패널 접기가, [도움말]에는 사용법과 단축키가 있습니다. 처음 상태로 되돌리기와 전체 지우기도 되돌리기(Ctrl+Z)로 다시 살릴 수 있습니다.</li>' +
@@ -1774,7 +1819,8 @@
       '<li><b>크게 보기</b>: 화면 왼쪽 위의 [평면]·[3D] 단추(단면은 단면 머리줄 오른쪽 단추)를 누르면 그 화면만 창 전체로 커집니다. 같은 단추를 다시 누르거나 Esc를 누르면 모든 화면이 돌아옵니다.</li>' +
       '<li><b>패널 접기</b>: 평면 왼쪽 가장자리와 3D 오른쪽 가장자리의 작은 손잡이(또는 [보기] 메뉴)로 왼쪽 메뉴와 오른쪽 패널을 접어 화면을 넓힙니다.</li>' +
       '<li><b>요소로 다가가기(더블클릭)</b>: 평면에서 건물·획지·가구·도로·시설물을 더블클릭하면 옆의 3D가 그 요소로 다가가고, 3D에서 더블클릭하면 평면이 다가갑니다. 한 화면만 보고 있을 때는 그 화면이 다가갑니다.</li>' +
-      '<li><b>채색·선 도면</b>은 왼쪽 메뉴 맨 아래(창이 좁으면 위쪽 막대)의 정육면체 픽토그램 두 개나 [보기] 메뉴로 바꿉니다. 화면 배치(나란히·평면·3D)와 레이어도 같은 자리에 있습니다. 선 도면에서는 평면·3D·단면이 흑백 선으로 바뀌고 그림자는 그리지 않습니다.</li>' +
+      '<li><b>채색·선 도면</b>은 왼쪽 메뉴 맨 아래(창이 좁으면 위쪽 막대)의 정육면체 픽토그램 두 개나 [보기] 메뉴로 바꿉니다. 화면 배치(나란히·평면·3D)와 레이어도 같은 자리에 있습니다. 선 도면에서는 평면·3D·단면이 흑백 선으로 바뀌고 그림자는 그리지 않습니다. 3D 선 도면의 선은 굵기 위계(땅에 닿는 선 > 건물 모서리·지붕 > 바닥·도로 > 노면 표시·시설물)를 따르고, [보기] 메뉴에서 가늘게·보통·굵게를 고릅니다.</li>' +
+      '<li><b>발표 화면</b>은 3D 이름표 옆 정육면체 단추나 [보기] 메뉴에서 엽니다. 같은 모형을 사실적 재질(유리에 하늘이 비침), 주변광 가림, 부드러운 그림자로 그리고, 눈높이(1.6m)로 걷거나(W A S D·화살표, Shift 빠르게, 끌어서 둘러보기, 휴대폰·태블릿은 화면 조이스틱) VR 기기의 브라우저에서 [VR로 보기]로 둘러봅니다. 사람·차량이 다니고(3D 화면의 밀도), 유리창 안에는 가짜 방(상가 진열·손님, 집 커튼, 사무실 조명)이 비칩니다. 둘 다 도구 막대에서 끌 수 있습니다. [그림 저장]은 지금 화면을 두 배 해상도로 저장합니다. 처음 열 때 three.js 묶음(약 630KB)을 따로 불러옵니다.</li>' +
       '<li><b>내보내기</b>는 프로젝트 메뉴에서 합니다. 평면도와 가로 단면은 벡터(SVG)로 나가며 지금 표현(채색·선 도면)을 따릅니다. 인쇄 치수는 평면 1:1000, 단면 1:100이며 축척 막대·방위표가 함께 들어갑니다. 건물·도로(차도·보도·노면 표시·연석)·수목·가로등·시설물·이름 등이 레이어로 나뉘어 Inkscape·Illustrator에서 따로 고를 수 있고, 3D 모델의 OBJ는 갈래마다 그룹(라이노에서는 레이어)으로 나뉩니다.</li>' +
       '<li><b>화면 축척</b>: 평면 오른쪽 아래의 1:N을 눌러 숫자를 넣고 Enter를 누르면 그 축척으로 맞춥니다(모니터 96dpi 기준). 3D의 방위표(N·E·S·W)를 누르면 북쪽이 위로 오게 돌립니다.</li>' +
       '<li><b>3D 오브젝트</b>: 왼쪽 메뉴 [3D 오브젝트]의 스위치로 켜고, 보행자·차량·개인형 이동장치(자전거도로의 자전거·킥보드)의 밀도를 막대로 조절합니다.</li>' +
@@ -1976,6 +2022,8 @@
     settool(a) { app.setTool(a, a === 'road' ? app.state.roadPreset : a === 'build' ? app.state.buildUse : undefined); },
     viewsw(a) { ui.setView(a); },
     setmode(a) { ui.setMode(a); },
+    present() { ui.closePop(); if (UDS.Present) UDS.Present.open(); },
+    linew(a) { const w = +a || 1; app.state.lineW = w; if (app.modeOf('3d') !== 'line') ui.setMode('line', '3d'); else app.invalidate(2); ui.toast(`3D 선 도면 선 굵기: ${w < 1 ? '가늘게' : w > 1 ? '굵게' : '보통'}`); },
     delsel() { if (app.selList().length) app.deleteSelected(); },
     deselect() { app.select(null); },
     keys() { keysDlg(); },
@@ -2022,7 +2070,8 @@
     },
     ctxdel(a) { app.eraseAt({ type: 'ctx', id: a }); ui.toast(`현황 건물을 지웠습니다. ${ui.undoTip()}`); },
     ctxvar(a) { const fa = (app.P.ctx && app.P.ctx.fa) || {}, cur = fa[a] || {}; app.ctxSetFac(a, { v: (cur.v || 0) + 1 }); },
-    ctxfareset(a) { if (app.ctxSetFac(a, { t: '', v: 0 })) ui.toast('입면을 자동으로 정한 것으로 되돌렸습니다.'); },
+    ctxfareset(a) { if (app.ctxSetFac(a, { t: '', v: 0, st: null })) ui.toast('입면을 자동으로 정한 것으로 되돌렸습니다.'); },
+    ctxfakey(a) { const i = a.lastIndexOf('|'); if (i > 0) app.ctxSetFac(a.slice(0, i), { st: { [a.slice(i + 1)]: null } }); },
     ctxfl(a) { const [id, n] = String(a).split('|'); if (app.ctxSetFloors(id, +n || 0)) ui.toast(+n ? `지상 ${+n}층으로 고쳤습니다.` : '받은 자료의 층수로 되돌렸습니다.'); },
     rabdel() { const t = app.state.sel; if (t && t.type === 'rab') { app.eraseAt(t); ui.toast(`회전교차로를 지웠습니다. ${ui.undoTip()}`); } },
     treedel() { const t = app.state.sel; if (t && t.type === 'tree') { app.eraseAt(t); ui.toast(`나무를 지웠습니다. ${ui.undoTip()}`); } },
@@ -2302,7 +2351,7 @@
       const ri = e.target.closest && e.target.closest('[data-act-input="bldrot"]');
       if (ri) { const v = parseFloat(ri.value); app.bldXform(ri.dataset.arg, 'rotset', isFinite(v) ? v : 0); return; }
       const ly = e.target.closest('[data-layer]');
-      if (ly) { app.state.layers[ly.dataset.layer] = ly.checked; ui.top(); app.rebuild3d(); app.invalidate(7); return; }
+      if (ly) { app.state.layers[ly.dataset.layer] = ly.checked; if (/^yard/.test(ly.dataset.layer)) app.derive(); ui.top(); app.rebuild3d(); app.invalidate(7); return; } // 외부공간: 수목·이름표까지 다시 계산
       const ss = e.target.closest('[data-secshow]');
       if (ss) { setSecShow(ss.dataset.secshow, ss.checked); return; }
       if (e.target.classList && e.target.classList.contains('palsp')) { app.state.treeSpecies = e.target.value; if (e.target.closest('#pop')) ui.closePop(); app.setTool('place', 'tree'); }

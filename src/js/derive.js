@@ -1446,7 +1446,7 @@
       }
       return;
     }
-    if (lot.use === 'vacant') { D.parkFeat.push({ type: 'vacant', poly }); return; }
+    if (lot.use === 'vacant') { D.parkFeat.push({ type: 'vacant', poly, blockId: lot.blockId }); return; }
     if (lot.use === 'green') { scatter(6, null, ['zelkova', 'pine', 'chionanthus'], 0.9); return; }
     if (lot.use === 'plaza') {
       D.parkFeat.push({ type: 'plaza', poly });
