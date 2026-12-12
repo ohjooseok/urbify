@@ -45,7 +45,7 @@ async def main():
         await pg.screenshot(path=OUTD + "/j4.png")
         await ev("UDS.ui.closeOverlays()")
         # 사용법
-        await pg.click('[data-act="menu"][data-arg="help"]:visible'); await pg.wait_for_timeout(200); await pg.click('#pop [data-act="help"]'); await pg.wait_for_timeout(300)
+        await pg.click('[data-act="help"]:visible'); await pg.wait_for_timeout(300)
         await pg.screenshot(path=OUTD + "/j5.png")
         print("help len:", await ev("document.getElementById('dialog').innerText.length"))
         await ev("UDS.ui.closeOverlays()")

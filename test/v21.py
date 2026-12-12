@@ -85,7 +85,7 @@ async def main():
         check('road across tile seam joined', r['seamLen'] == [300], r['seamLen'])
 
         # ---------- 2) 대화상자: 지도·장소 찾기·범위·미리 보기 ----------
-        await pg.locator('.top .mbar [data-arg="project"]').click(); await pg.wait_for_timeout(200)
+        await pg.locator('[data-act="menu"][data-arg="project"]:visible').click(); await pg.wait_for_timeout(200)
         await pg.locator('#pop [data-act="realopen"]').click()
         await pg.wait_for_timeout(300)
         check('site dialog opened', await ev("!!document.querySelector('.dlg.site') && document.querySelector('#dialog .dh2 b').textContent === '지도에서 대상지 고르기'"))
@@ -200,7 +200,7 @@ async def main():
 
         # ---------- 6) 라이트 테마 · 자료를 받지 못할 때 ----------
         await ev("UDS.TH.set('light')")
-        await pg.locator('.top .mbar [data-arg="project"]').click(); await pg.wait_for_timeout(200)
+        await pg.locator('[data-act="menu"][data-arg="project"]:visible').click(); await pg.wait_for_timeout(200)
         await pg.locator('#pop [data-act="realopen"]').click()
         await pg.wait_for_function("UDS.SitePick.st.pv && !UDS.SitePick.st.step", timeout=15000)
         await pg.wait_for_timeout(500)

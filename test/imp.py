@@ -19,7 +19,7 @@ async def main(mobile=False):
         ev = pg.evaluate
         tag = 'm' if mobile else 'd'
         # 지도 캡처는 [프로젝트 → 새 프로젝트]에서(계획 패널의 대상지 목록에서는 뺐다)
-        await ev("document.querySelector('.mb[data-act=\"menu\"][data-arg=\"project\"]').click()")
+        await ev("[...document.querySelectorAll('[data-act=\"menu\"][data-arg=\"project\"]')].find((e) => e.offsetParent).click()")
         await pg.wait_for_timeout(250)
         await ev("document.querySelector('#pop [data-act=\"newproject\"]').click()")
         await pg.wait_for_timeout(250)

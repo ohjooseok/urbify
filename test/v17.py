@@ -124,10 +124,11 @@ async def main():
         for _ in range(30):
             await pg.wait_for_timeout(150)
             if await ev("(s0)=>UDS.app.r2.view.s>s0*1.3", zr['s0']): break
+        await pg.wait_for_timeout(700)  # the zoom glides for 0.46 s: measure where it ends, not on its way
         z2 = await ev("""(o)=>{const a=UDS.app; const r=a.P.roads.find(x=>x.id===o.id); const xs=r.pts.map(p=>p[0]), ys=r.pts.map(p=>p[1]); const v=a.r2.view;
            const tl=a.r2.s2w([0,0]), br=a.r2.s2w([a.r2.W,a.r2.H]); const inside=r.pts.every(p=>p[0]>=tl[0]&&p[0]<=br[0]&&p[1]<=tl[1]&&p[1]>=br[1]);
            return {sel:a.state.sel&&a.state.sel.id, s:v.s, inside, cx:v.cx, mid:(Math.min(...xs)+Math.max(...xs))/2};}""", zr)
-        check(z2['sel']==zr['id'] and z2['s']>zr['s0']*1.3 and z2['inside'] and abs(z2['cx']-z2['mid'])<2, f"picking a road in the section zooms the plan to it (s {zr['s0']:.2f} → {z2['s']:.2f}, inside {z2['inside']}) {zr}")
+        check(z2['sel']==zr['id'] and z2['s']>zr['s0']*1.3 and z2['inside'] and abs(z2['cx']-z2['mid'])<2, f"picking a road in the section zooms the plan to it (s {zr['s0']:.2f} → {z2['s']:.2f}, inside {z2['inside']}) {zr} {z2}")
 
         # 13. 축척을 숫자로 치면 그 축척으로
         await pg.click('#sclIn'); await pg.wait_for_timeout(100)

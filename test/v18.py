@@ -32,12 +32,12 @@ async def main():
         check(order[0]=='T:계획' and order.index('T:보기·분석') < order.index('X:shade') < order.index('X:lyr') < order.index('VIEW') and order[-1]=='VIEW', f"계획 above 대상지…조경; 보기·분석 above 음영분석…레이어, view icons at the bottom (hidden on wide screens: top bar) {order}")
         cs = "(sel)=>getComputedStyle(document.querySelector(sel)).backgroundColor"
         await ev("()=>UDS.app.setTool('select')"); await pg.wait_for_timeout(300)
-        st = await ev(f"""()=>{{const cs={cs}; return {{sOn:cs('#palette [data-pal="tool:select"] .picto'), mOff:cs('#palette [data-pal="tool:move"] .picto'), fs:parseFloat(getComputedStyle(document.querySelector('#palette .psec')).fontSize)}};}}""")
+        st = await ev(f"""()=>{{const cs={cs}; return {{sOn:cs('#palette .hub [data-pal="tool:select"] .ic-c'), mOff:cs('#palette .hub [data-pal="tool:move"] .ic-c'), fs:parseFloat(getComputedStyle(document.querySelector('#palette .psec')).fontSize), gfs:parseFloat(getComputedStyle(document.querySelector('#palette .pgh b')).fontSize)}};}}""")
         await pg.mouse.move(700, 450); await ev("()=>UDS.app.setTool('erase')"); await pg.wait_for_timeout(600)
-        st.update(await ev(f"""()=>{{const cs={cs}; return {{eOn:cs('#palette [data-pal="tool:erase"] .picto'), sOff:cs('#palette [data-pal="tool:select"] .picto')}};}}"""))
+        st.update(await ev(f"""()=>{{const cs={cs}; return {{eOn:cs('#palette .hub [data-pal="tool:erase"] .ic-c'), sOff:cs('#palette .hub [data-pal="tool:select"] .ic-c')}};}}"""))
         await ev("()=>UDS.app.setTool('select')")
-        check(st['sOn']==st['eOn'] and st['mOff']==st['sOff'] and st['sOn']!=st['sOff'], f"tool circles are gray until active, then teal {st}")
-        check(st['fs']>=14, f"section titles are larger ({st['fs']}px)")
+        check(st['sOn']==st['eOn'] and st['mOff']==st['sOff'] and st['sOn']!=st['sOff'], f"tool circles are gray until active, then ink (v28, as UDSim+) {st}")
+        check(st['fs']<=12 and st['gfs']>=14, f"section labels small and grey over group names of 14 px, as UDSim+'s steps (v28; before: larger titles) ({st['fs']}px / {st['gfs']}px)")
 
         # 2. 신도시: 용적률 최대 · 건폐율 상한 이내 · 정북 일조 지킴
         s = await ev("""()=>{const a=UDS.app; a.setScene('standard'); const bs=a.D.buildings;
@@ -156,11 +156,11 @@ async def main():
         await pg.wait_for_timeout(800)
         await pg.screenshot(path=OUTD + "/v18_a.png")
 
-        # 7. 도움말 메뉴의 소개 칸에 저작권, 음영분석이 꺼져 있으면 날짜·시각을 적지 않음
+        # 7. 소개 창(v28: 넓은 화면에서는 왼쪽 아래 'Urbify 소개')에 저작권, 음영분석이 꺼져 있으면 날짜·시각을 적지 않음
         await ev("()=>UDS.app.setTool('select')")
-        await pg.click('.top .mbar .mb[data-arg="help"]'); await pg.wait_for_timeout(250)
-        ab = await ev("()=>{const m=document.querySelector('#pop .mhead.about'); return m?m.innerText:''}")
-        check('©' in ab and 'School of Smart Cities' in ab and 'All rights reserved' in ab, f"copyright sits in the help menu's about box {ab!r}")
+        await pg.click('[data-act="about"]:visible'); await pg.wait_for_timeout(300)
+        ab = await ev("()=>{const m=document.querySelector('#dialog .about'); return m?m.innerText:''}")
+        check('©' in ab and 'School of Smart Cities' in ab and 'All rights reserved' in ab, f"copyright sits in the About window {ab!r}")
         await pg.keyboard.press('Escape'); await pg.wait_for_timeout(150)
         sl = await ev("""()=>{const a=UDS.app, t=()=>document.querySelector('#palette .pgrp.xg[data-grp="shade"] .pgv').textContent; UDS.ui.run('shadow','off'); const off=t(); UDS.ui.run('shadow','on'); const on=t(); UDS.ui.run('shadow','off'); return {off, on, off2:t()};}""")
         check(sl['off']=='' and sl['on']!='' and sl['off2']=='', f"shade header shows date/time only while shade analysis is on {sl}")

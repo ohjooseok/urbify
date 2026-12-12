@@ -165,6 +165,131 @@
     const f = LINE_FILL[name];
     return `<svg class="ico" viewBox="0 0 24 24" width="${sz}" height="${sz}" aria-hidden="true">${f ? `<path d="${f}" fill="currentColor" fill-opacity="0.5"/>` : ''}<path d="${d}" fill="none" stroke="currentColor" stroke-width="${name === 'more' ? 2.6 : 1.7}" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   };
+  /* UDSim+와 같은 선 아이콘(20×20, 선 1.6): 왼쪽 위 도구 단추·묶음·아래 메뉴에 써서 두 앱의 화면을 맞춘다(v28, 교수님 말씀 2026-12-13 01:50) */
+  const UIC = {
+    // online (alpha.59): the cloud, a person, an assignment, a link, a goal met and one missed
+    cloud: '<path d="M6 15.5h8.6a3.2 3.2 0 0 0 .3-6.4 4.8 4.8 0 0 0-9.3-.6A3.5 3.5 0 0 0 6 15.5z"/>',
+    user: '<circle cx="10" cy="6.8" r="3.2"/><path d="M3.8 16.8c.7-3.2 3.2-5 6.2-5s5.5 1.8 6.2 5"/>',
+    task: '<path d="M7.4 4H6a1.5 1.5 0 0 0-1.5 1.5v10A1.5 1.5 0 0 0 6 17h8a1.5 1.5 0 0 0 1.5-1.5v-10A1.5 1.5 0 0 0 14 4h-1.4"/><rect x="7.4" y="2.8" width="5.2" height="2.6" rx=".8"/><path d="m7.3 11.1 1.9 1.9 3.6-3.9"/>',
+    link: '<path d="M8.6 11.4a3.2 3.2 0 0 0 4.5 0l2.3-2.3a3.2 3.2 0 0 0-4.5-4.5l-.9.9"/><path d="M11.4 8.6a3.2 3.2 0 0 0-4.5 0l-2.3 2.3a3.2 3.2 0 0 0 4.5 4.5l.9-.9"/>',
+    ok: '<path d="m4.8 10.4 3.3 3.3 7.1-7.4"/>',
+    no: '<path d="m5.8 5.8 8.4 8.4M14.2 5.8l-8.4 8.4"/>',
+    add: '<path d="M10 4.5v11M4.5 10h11"/>',
+    // the 3D wind's volume (a box of air) and its vertical section (a wall cut through it), alpha.46
+    volume: '<path d="M10 3.5l6 3.2v6.6L10 16.5l-6-3.2V6.7z"/><path d="M4 6.7l6 3.2 6-3.2M10 9.9v6.6"/>',
+    section: '<path d="M3 16.5h14"/><rect x="5.5" y="4" width="9" height="12.5" rx=".8"/><path d="M5.5 8.5h9M5.5 12.5h9"/>',
+    site: '<rect x="3.5" y="3.5" width="13" height="13" rx="1.5"/><path d="M3.5 8h13M3.5 12h13M8 3.5v13M12 3.5v13"/>',
+    land: '<path d="M3.5 6.5 10 3l6.5 3.5L10 10z"/><path d="m3.5 10 6.5 3.5 6.5-3.5"/><path d="m3.5 13.5 6.5 3.5 6.5-3.5"/>',
+    roads: '<path d="M6 3v14M14 3v14"/><path d="M10 3.5v2.5M10 9v2.5M10 14.5V17"/>',
+    buildings: '<rect x="3.5" y="10" width="6" height="6.5" rx=".8"/><rect x="10.5" y="4" width="6" height="12.5" rx=".8"/><path d="M12.5 7h2M12.5 10h2M12.5 13h2"/>',
+    compare: '<rect x="3" y="4.5" width="6" height="11" rx="1.2"/><rect x="11" y="4.5" width="6" height="11" rx="1.2"/>',
+    plan: '<rect x="3.5" y="3.5" width="13" height="13" rx="1.5"/><path d="M3.5 10h6.5V3.5M10 10v6.5"/>',
+    cube: '<path d="M10 2.8 16.5 6.4v7.2L10 17.2l-6.5-3.6V6.4z"/><path d="m3.5 6.4 6.5 3.6 6.5-3.6M10 10v7.2"/>',
+    facade: '<rect x="4.5" y="3" width="11" height="14" rx="1"/><path d="M7.2 6.2h1.6M11.2 6.2h1.6M7.2 9.4h1.6M11.2 9.4h1.6M7.2 12.6h1.6M11.2 12.6h1.6"/>',
+    rect: '<rect x="4" y="4" width="12" height="12" rx="1" stroke-dasharray="2.4 2"/>',
+    brush: '<circle cx="10" cy="10" r="5.6"/><circle cx="10" cy="10" r="1.6" fill="currentColor"/>',
+    fill: '<path d="m9 3.5 6.5 6.5-5 5-6.5-6.5z"/><path d="M4 8.5h11.5"/><path d="M16.6 13.2c.8 1.2 1.2 2 1.2 2.6a1.2 1.2 0 0 1-2.4 0c0-.6.4-1.4 1.2-2.6z" fill="currentColor"/>',
+    erase: '<path d="m11.2 4.2 4.6 4.6-7.4 7.4H5.4L3.6 14.4a1.4 1.4 0 0 1 0-2z"/><path d="M7.6 7.8l4.6 4.6M9 16.2h7.4"/>',
+    road: '<path d="M4 16 16 4"/><path d="M7.2 16H4v-3.2M12.8 4H16v3.2"/>',
+    iroad: '<path d="M4 16 16 4" stroke-dasharray="2.2 2.2"/><circle cx="4" cy="16" r="1.4"/><circle cx="16" cy="4" r="1.4"/>',
+    stack: '<rect x="5" y="10" width="10" height="6.5" rx=".8"/><path d="M10 3v5M7.5 5.5h5"/>',
+    building: '<path d="M4 16.5V7l6-3.5L16 7v9.5z"/><path d="M8 16.5v-4h4v4"/>',
+    select: '<path d="m5 3.5 10 5.6-4.6 1.2-1.6 4.4z"/>',
+    autofill: '<path d="M4 16.5h12"/><rect x="5" y="11" width="2.6" height="5.5" rx=".5"/><rect x="8.7" y="7.5" width="2.6" height="9" rx=".5"/><rect x="12.4" y="4" width="2.6" height="12.5" rx=".5"/>',
+    undo: '<path d="M7.5 5 4 8.5 7.5 12"/><path d="M4 8.5h7.5a4.5 4.5 0 0 1 0 9H8"/>',
+    redo: '<path d="M12.5 5 16 8.5 12.5 12"/><path d="M16 8.5H8.5a4.5 4.5 0 0 0 0 9H12"/>',
+    export: '<path d="M10 3.5v9M6.5 9 10 12.5 13.5 9"/><path d="M4 13.5v2.2c0 .5.4.8.8.8h10.4c.4 0 .8-.3.8-.8v-2.2"/>',
+    sliders: '<path d="M4 6h7M14.5 6H16M4 14h2M9.5 14H16"/><circle cx="12.8" cy="6" r="1.7"/><circle cx="7.8" cy="14" r="1.7"/>',
+    info: '<circle cx="10" cy="10" r="6.8"/><path d="M10 9v4.5"/><circle cx="10" cy="6.6" r=".6" fill="currentColor"/>',
+    help: '<circle cx="10" cy="10" r="6.8"/><path d="M8 8.2a2 2 0 1 1 2.8 1.8c-.5.2-.8.7-.8 1.2v.6"/><circle cx="10" cy="13.9" r=".6" fill="currentColor"/>',
+    menu: '<path d="M4 6h12M4 10h12M4 14h12"/>',
+    close: '<path d="m5.5 5.5 9 9M14.5 5.5l-9 9"/>',
+    copy: '<rect x="7" y="7" width="9" height="9.5" rx="1.2"/><path d="M13 7V5.2c0-.6-.5-1-1-1H5c-.6 0-1 .4-1 1V12c0 .6.4 1 1 1h2"/>',
+    move: '<path d="M10 3v14M3 10h14M10 3 8 5M10 3l2 2M10 17l-2-2M10 17l2-2M3 10l2-2M3 10l2 2M17 10l-2-2M17 10l-2 2"/>',
+    rotate: '<path d="M15.5 9.5a5.5 5.5 0 1 1-2-4.3"/><path d="M15.8 3.8v3.6h-3.6"/>',
+    trash: '<path d="M4.5 6h11M8 6V4.5h4V6M6 6l.8 10.2c0 .5.4.8.8.8h4.8c.4 0 .8-.3.8-.8L14 6"/>',
+    file: '<path d="M5.5 3.5h6l3 3v10h-9z"/><path d="M11.5 3.5v3h3"/>',
+    parcels: '<rect x="3.5" y="3.5" width="13" height="13" rx="1.2"/><path d="M9 3.5v13M9 10h7.5"/>',
+    divide: '<rect x="3.5" y="3.5" width="13" height="13" rx="1.2" stroke-dasharray="2 2"/><path d="M10 2v16" stroke-width="2"/>',
+    merge: '<rect x="3.5" y="3.5" width="13" height="13" rx="1.2"/><path d="M10 6v8" stroke-dasharray="1.6 2.2"/><path d="M6.5 10h7"/>',
+    autodivide: '<rect x="3.5" y="3.5" width="13" height="13" rx="1.2"/><path d="M7.8 3.5v13M12.2 3.5v13M3.5 10h13"/>',
+    fit: '<path d="M3.5 7.5v-4h4M12.5 3.5h4v4M16.5 12.5v4h-4M7.5 16.5h-4v-4"/><rect x="7.2" y="7.2" width="5.6" height="5.6" rx="1"/>',
+    dice: '<rect x="3.5" y="3.5" width="13" height="13" rx="2.6"/><circle cx="7.1" cy="7.1" r="1" fill="currentColor"/><circle cx="12.9" cy="7.1" r="1" fill="currentColor"/><circle cx="10" cy="10" r="1" fill="currentColor"/><circle cx="7.1" cy="12.9" r="1" fill="currentColor"/><circle cx="12.9" cy="12.9" r="1" fill="currentColor"/>',
+    reset: '<path d="M4.6 10.5a5.4 5.4 0 1 0 1.9-4.6"/><path d="M4.4 3.6v3.7h3.7"/>',
+    sheet: '<rect x="3.5" y="3.5" width="13" height="13" rx="1.2"/><path d="M3.5 8h13M3.5 12.2h13M8.5 3.5v13"/>',
+    plus: '<path d="M5.5 3.5h6l3 3v10h-9z"/><path d="M11.5 3.5v3h3"/><path d="M10 9.2v5M7.5 11.7h5"/>',
+    folder: '<path d="M3.5 6.2V15c0 .6.4 1 1 1h11c.6 0 1-.4 1-1V8.2c0-.6-.4-1-1-1h-5.3L8.6 5.2H4.5c-.6 0-1 .4-1 1z"/>',
+    save: '<path d="M4.5 3.5h8.8l2.2 2.2v9.8c0 .6-.4 1-1 1h-10c-.6 0-1-.4-1-1V4.5c0-.6.4-1 1-1z"/><path d="M7 3.5v3.8h5.5V3.5M6.8 16.5v-5h6.4v5"/>',
+    /* the wind: three gusts, two curling back (alpha.37) */
+    wind: '<path d="M3 7.4h8.6a2.3 2.3 0 1 0-2.2-2.9"/><path d="M3 10.8h11.4a2.5 2.5 0 1 1-2.3 3.4"/><path d="M3 14.2h5.2"/>',
+    /* heat: a thermometer with rays (alpha.39) */
+    heat: '<path d="M8.4 11.7V4.9a1.6 1.6 0 0 1 3.2 0v6.8a3.3 3.3 0 1 1-3.2 0z"/><path d="M10 7.2v6.1"/><path d="M14.4 5.4h2.2M14.4 8.4h1.6"/>',
+    /* Cooling (alpha.41): a tree whose crown shades the ground; its measures: a tree, a canopy on posts, a planted roof,
+       permeable paving */
+    // Cooling (alpha.47, his word of 2026-12-09, 19:06: the tree was not read as cooling): a thermometer whose heat goes down
+    cool: '<path d="M6.9 11.7V4.9a1.6 1.6 0 0 1 3.2 0v6.8a3.3 3.3 0 1 1-3.2 0z"/><path d="M8.5 9.6v3.7"/><path d="M14.6 4.2v9.2M12.3 11.3l2.3 2.4 2.3-2.4"/>',
+    ctree: '<circle cx="10" cy="7.6" r="4.4"/><path d="M10 12v4.5M7.8 16.5h4.4"/>',
+    cshade: '<path d="M3.5 7.5 10 4.5l6.5 3z"/><path d="M5 7.5v9M15 7.5v9M3.5 16.5h13"/>',
+    croof: '<rect x="4" y="9" width="12" height="7.5" rx=".8"/><path d="M4 9c1-2 2-2 3 0 1-2 2-2 3 0 1-2 2-2 3 0 1-2 2-2 3 0"/>',
+    cpave: '<rect x="3.5" y="3.5" width="13" height="13" rx="1"/><path d="M8 3.5v13M12 3.5v13M3.5 8h13M3.5 12h13"/><circle cx="5.8" cy="5.8" r=".7" fill="currentColor"/><circle cx="14.2" cy="14.2" r=".7" fill="currentColor"/><circle cx="10" cy="10" r=".7" fill="currentColor"/>',
+    /* surfaces and rainwater (alpha.43): a drop over the ground, half of it soaking in */
+    eco: '<path d="M10 3.2c2.4 2.9 3.6 5 3.6 6.6a3.6 3.6 0 0 1-7.2 0c0-1.6 1.2-3.7 3.6-6.6z"/><path d="M3.5 16.5h13"/><path d="M6 16.5v-.9M10 16.5v-.9M14 16.5v-.9" stroke-dasharray="1 1"/>',
+    /* road traffic noise (alpha.42): a speaker's cone and its waves */
+    noise: '<path d="M3.5 8h2.6L10 5v10l-3.9-3H3.5z"/><path d="M12.6 7.6a3.4 3.4 0 0 1 0 4.8M14.8 5.6a6.2 6.2 0 0 1 0 8.8"/>',
+    /* Environment: a leaf with its vein (alpha.37) */
+    env: '<path d="M4.6 15.4C4.4 8.9 8.4 4.6 16 4c-.4 7.4-4.6 11.6-11.4 11.4z"/><path d="M4.6 15.4 11.2 8.8"/>',
+    sun: '<circle cx="10" cy="10" r="3.3"/><path d="M10 2.8v1.8M10 15.4v1.8M2.8 10h1.8M15.4 10h1.8M4.9 4.9l1.3 1.3M13.8 13.8l1.3 1.3M4.9 15.1l1.3-1.3M13.8 6.2l1.3-1.3"/>',
+    layers: '<path d="m10 3.5 6.5 3.5L10 10.5 3.5 7z"/><path d="m3.5 10.2 6.5 3.5 6.5-3.5"/><path d="m3.5 13.3 6.5 3.5 6.5-3.5"/>',
+    expand: '<path d="M3.5 7.5v-4h4M12.5 3.5h4v4M16.5 12.5v4h-4M7.5 16.5h-4v-4"/>',
+    shrink: '<path d="M7.5 3.5v4h-4M16.5 7.5h-4v-4M12.5 16.5v-4h4M3.5 12.5h4v4"/>',
+    mouse: '<rect x="5.5" y="3" width="9" height="14" rx="4.5"/><path d="M10 3v5M5.5 8h9"/>',
+    chev: '<path d="m6 8 4 4 4-4"/>',
+    chevUp: '<path d="m6 12 4-4 4 4"/>',
+    quad: '<rect x="3.5" y="3.5" width="13" height="13" rx="1.5"/><path d="M10 3.5v13M3.5 10h13"/>',
+    three: '<rect x="3.5" y="3.5" width="13" height="13" rx="1.5"/><path d="M11.5 3.5v13M11.5 10h5"/>',
+    /* the items of a building, a pictogram each (his word of 2026-12-08, 03:13): its uses (what goes on
+       in it), its roof, its facade type (its form) and the landmarks */
+    'u-res': '<path d="M3.8 9.3 10 4.2l6.2 5.1"/><path d="M5.6 8v8.5h8.8V8"/><path d="M8.6 16.5v-3.9h2.8v3.9"/>',
+    'u-ret': '<path d="M4.6 7.2h10.8l-.9 9.3H5.5z"/><path d="M7.5 9.2V6.3a2.5 2.5 0 0 1 5 0v2.9"/>',
+    'u-off': '<rect x="3.4" y="7" width="13.2" height="9.3" rx="1.6"/><path d="M7.6 7V5.5c0-.6.4-1 1-1h2.8c.6 0 1 .4 1 1V7"/><path d="M3.4 11.2h13.2"/><path d="M9 11.2v1.6h2v-1.6"/>',
+    'u-ind': '<path d="M3.4 16.5V9.6l4.2 2.6V9.6l4.2 2.6V4.2h3.4v12.3z"/><path d="M3.4 16.5h13.2"/>',
+    'u-civ': '<path d="M3.4 7.6 10 4l6.6 3.6z"/><path d="M5.4 9.6v5M8.5 9.6v5M11.5 9.6v5M14.6 9.6v5"/><path d="M3.4 16.5h13.2"/>',
+    'r-flat': '<path d="M5 16.5V8.4h10v8.1"/><path d="M3.6 8.4h12.8"/><path d="M3.6 16.5h12.8"/>',
+    'r-gable': '<path d="M5.2 16.5V10.6M14.8 16.5V10.6"/><path d="M3.4 11.6 10 5.2l6.6 6.4"/><path d="M3.6 16.5h12.8"/>',
+    'r-hip': '<path d="M5.2 16.5V10.6M14.8 16.5V10.6"/><path d="M3.4 10.6 6.9 6h6.2l3.5 4.6z"/><path d="M3.6 16.5h12.8"/>',
+    'f-house': '<path d="M3.6 9.4 10 4.3l6.4 5.1"/><path d="M5.4 8.1v8.4h9.2V8.1"/><rect x="8.3" y="10.6" width="3.4" height="3" rx=".4"/>',
+    'f-multi': '<rect x="4.2" y="6.8" width="11.6" height="9.7" rx=".8"/><path d="M6.9 9.6h1.6M11.5 9.6h1.6M6.9 13.2h1.6M11.5 13.2h1.6"/>',
+    'f-shop': '<path d="M4.6 9.6v6.9h10.8V9.6"/><path d="M3.4 9.6 4.9 5.4h10.2l1.5 4.2z"/><path d="M8.4 16.5v-3.6h3.2v3.6"/>',
+    'f-apt': '<rect x="6" y="2.8" width="8" height="13.7" rx=".8"/><path d="M8.2 5.8h3.6M8.2 8.6h3.6M8.2 11.4h3.6M8.2 14.2h3.6"/>',
+    'f-office': '<path d="M5.8 16.5V5.6L14.2 3v13.5"/><path d="M8.6 16.5V4.9M11.4 16.5V4"/>',
+    'f-pub': '<path d="M3.4 16.5h13.2"/><path d="M4.8 16.5v-5.4h10.4v5.4"/><path d="M6.7 11.1a3.3 3.3 0 0 1 6.6 0"/><path d="M10 7.8V5.4"/><path d="M8 13.6v2.9M12 13.6v2.9"/>',
+    'f-shed': '<path d="M3.4 16.5V10l4.4-3.6V10l4.4-3.6V10l4.4-3.6v10.1z"/>',
+    // a tall building's facade patterns (alpha.56): plain, bands at the slabs, fins, a diagonal grid, a mosaic of panels
+    'p-none': '<rect x="6" y="2.8" width="8" height="13.7" rx=".8"/><path d="M3.6 16.5h12.8"/>',
+    'p-bands': '<rect x="6" y="2.8" width="8" height="13.7" rx=".8"/><path d="M4.6 6.3h10.8M4.6 9.7h10.8M4.6 13.1h10.8"/>',
+    'p-fins': '<rect x="6" y="2.8" width="8" height="13.7" rx=".8"/><path d="M8.7 2.8v13.7M11.3 2.8v13.7"/>',
+    'p-diagrid': '<rect x="6" y="2.8" width="8" height="13.7" rx=".8"/><path d="M6 2.8 14 9.65 6 16.5M14 2.8 6 9.65 14 16.5"/>',
+    'p-mosaic': '<rect x="6" y="2.8" width="8" height="13.7" rx=".8"/><path d="M8.2 5.2h1.6v1.6H8.2zM10.6 8.4h1.6V10h-1.6zM8.2 11.6h1.6v1.6H8.2zM10.6 13.4h1.6"/>',
+    'k-bld': '<path d="M5.2 16.5V5.4h9.6v11.1"/><path d="M3.6 16.5h12.8"/><path d="M7.7 8.4h1.4M10.9 8.4h1.4M7.7 11.4h1.4M10.9 11.4h1.4"/>',
+    'k-station': '<path d="M3.4 16.5h13.2"/><path d="M4.4 16.5v-5.6a5.6 5.6 0 0 1 11.2 0v5.6"/><path d="M7.4 16.5v-4.6a2.6 2.6 0 0 1 5.2 0v4.6"/>',
+    'k-hall': '<path d="M2.4 9c1.4.4 2.7 0 3.6-1L7.6 4.8h4.8L14 8c.9 1 2.2 1.4 3.6 1"/><path d="M5.6 9.4v5.2M10 9.4v5.2M14.4 9.4v5.2"/><path d="M3.6 14.6h12.8v1.9H3.6z"/>',
+    'k-gate': '<path d="M2.6 7.6c1.3.4 2.5 0 3.4-.9L7.5 3.8h5l1.5 2.9c.9.9 2.1 1.3 3.4.9"/><path d="M4.4 16.5V8.4h11.2v8.1"/><path d="M7.8 16.5v-3a2.2 2.2 0 0 1 4.4 0v3"/>',
+    'k-pav': '<path d="M3.2 9.2 10 4.4l6.8 4.8z"/><path d="M5.2 9.2v5.2M14.8 9.2v5.2"/><path d="M3.8 14.4h12.4"/><path d="M5.6 16.5h8.8"/>',
+    eye: '<path d="M2.8 10s2.7-4.8 7.2-4.8 7.2 4.8 7.2 4.8-2.7 4.8-7.2 4.8S2.8 10 2.8 10z"/><circle cx="10" cy="10" r="2.2"/>',
+    // the views of the bottom bar (alpha.56, his word of 2026-12-10, 17:22): a box drawn to scale with its hidden edges, a box
+    // whose edges run to two vanishing points, and a tower seen from straight above, its roof and its walls; Eye is the eye
+    'v-axo': '<path d="M10 3 16.2 6.4v7.2L10 17l-6.2-3.4V6.4z"/><path d="m3.8 6.4 6.2 3.4 6.2-3.4M10 9.8V17"/><path d="M10 3v7.1m0 0-6.2 3.5m6.2-3.5 6.2 3.5" stroke-dasharray="1.3 1.5" opacity=".7"/>',
+    'v-persp': '<path d="M10.5 6.8V17M3.6 5.4v8.2M16.6 5.6v8.3"/><path d="M3.6 13.6 10.5 17l6.1-3.1M3.6 5.4l6.9 1.4 6.1-1.2M3.6 5.4 10 3.6l6.6 2"/>',
+    'v-top': '<rect x="3.5" y="3.5" width="13" height="13" rx="1"/><rect x="7.2" y="7.2" width="5.6" height="5.6" rx=".4"/><path d="m3.8 3.8 3.4 3.4m9-3.4-3.4 3.4m-9 9 3.4-3.4m9 3.4-3.4-3.4"/>',
+    mobility: '<path d="M3.5 12.8V9.9l1.6-3.4c.2-.4.6-.7 1.1-.7h7.6c.5 0 .9.3 1.1.7l1.6 3.4v2.9z"/><path d="M3.5 9.9h13M5.6 6.6l1.1 3.3M14.4 6.6l-1.1 3.3"/><circle cx="6.4" cy="13.6" r="1.4"/><circle cx="13.6" cy="13.6" r="1.4"/>',
+    play: '<path d="M7 5.2v9.6l7.6-4.8z" fill="currentColor" stroke-linejoin="round"/>',
+    pause: '<path d="M7.2 5.5v9M12.8 5.5v9" stroke-width="2.2"/>',
+    mark: '<rect x="3" y="11" width="4.4" height="5.5" rx=".7"/><rect x="7.8" y="7.4" width="4.4" height="9.1" rx=".7"/><rect x="12.6" y="3.5" width="4.4" height="13" rx=".7"/>',
+  };
+  UDS.uic = function (name, size) {
+    const sz = size || 20;
+    return `<svg class="uic" width="${sz}" height="${sz}" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${UIC[name] || ''}</svg>`;
+  };
   UDS.SEG_ICON = { sidewalk: 'ped', furniture: 'furniture', planting: 'leaf', biketrack: 'biketrack', bikelane: 'bike', parking: 'parking', lane: 'car', bus: 'bus', median: 'median', shared: 'shared', pedestrian: 'ped', estate: 'estate', trail: 'trail' };
   UDS.USE_ICON = { res: 'house', mixed: 'mixedb', com: 'shop', off: 'building', pub: 'civic', market: 'markethall' };
   UDS.PRESET_ICON = { dae3: 'roadwide', jung1: 'roadwide', jung2: 'road', jung3: 'road', so1: 'road', shared8: 'shared', shared6: 'shared', ped8: 'ped', estate4: 'estate', trail2: 'trail' };

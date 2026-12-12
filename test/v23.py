@@ -38,7 +38,7 @@ async def main():
         items = await ev("[...document.querySelectorAll('[data-scene]')].filter((x) => x.offsetParent).map((x) => x.dataset.scene + ':' + x.textContent.trim())")
         check('site list has [지도에서 삽입]', 'real:지도에서 삽입' in items, items)
         check('map capture removed from site list', not any(x.startswith('import:') for x in items), items)
-        await pg.click('.mb[data-act="menu"][data-arg="project"]'); await pg.wait_for_timeout(200)
+        await pg.click('[data-act="menu"][data-arg="project"]:visible'); await pg.wait_for_timeout(200)
         menu = await ev("[...document.querySelectorAll('#pop .mm .ml')].map((x) => x.textContent)")
         check('project menu says 지도에서 삽입…', '지도에서 삽입…' in menu and not any('실제 지역 불러오기' in x for x in menu), menu)
         await pg.click('#pop [data-act="newproject"]'); await pg.wait_for_timeout(200)

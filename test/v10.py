@@ -20,7 +20,8 @@ async def main():
         ev = pg.evaluate
         toast = "(document.querySelector('#toast')||{}).textContent"
         mb = lambda k: pg.locator(f'.top .mbar [data-arg="{k}"]')
-        # 1) 메뉴: 보기 > 평면만, 3D만, 나란히
+        # 1) 메뉴: 보기 > 평면만, 3D만, 나란히 (v28: 메뉴 막대는 좁은 화면(1120px 이하)에만 있어 그 폭에서 본다)
+        await pg.set_viewport_size({"width": 1100, "height": 900}); await pg.wait_for_timeout(500)
         await mb("view").click(); await pg.wait_for_timeout(250)
         print("view menu open:", await ev("!document.querySelector('#pop').hidden"), "| expanded:", await ev("document.querySelector('.top .mbar [data-arg=\"view\"]').getAttribute('aria-expanded')"))
         # 옆 메뉴 위로 가면 바뀜
@@ -47,6 +48,7 @@ async def main():
         await pg.locator('#pop [data-act="settool"][data-arg="move"]').click(); await pg.wait_for_timeout(300)
         print("tool via menu:", await ev("UDS.app.state.tool"))
         await ev("UDS.app.setTool('select')")
+        await pg.set_viewport_size({"width": 1440, "height": 900}); await pg.wait_for_timeout(500)
         # 2) 패널 접기
         w0 = await ev("UDS.app.r2.W")
         await pg.locator('.edgeh.l').click(); await pg.wait_for_timeout(700)
@@ -91,6 +93,7 @@ async def main():
         # 5) 빈 대상지에서 빈 가구 모두 채우기
         await ev("(()=>{const a=UDS.app, M=UDS.Model; a.setScene('blank',{w:420,h:300}); a.P.roads.push(M.makeRoad('jung3',[[0,150],[420,150]],{name:'가'})); a.P.roads.push(M.makeRoad('so1',[[140,0],[140,300]],{name:'나'})); a.P.roads.push(M.makeRoad('so1',[[280,0],[280,300]],{name:'다'})); a.commit();})()"); await pg.wait_for_timeout(800)
         print("blank + roads: vacant blocks", await ev("UDS.app.vacantBlocks().length"), "| button:", await ev("document.querySelector('#palette [data-act=\"fillvacant\"]').textContent"))
+        await pg.set_viewport_size({"width": 1100, "height": 900}); await pg.wait_for_timeout(500)
         await mb("edit").click(); await pg.wait_for_timeout(200)
         print(" edit menu fill item:", await ev("document.querySelector('#pop [data-act=\"fillvacantdlg\"]').textContent"), await ev("document.querySelector('#pop [data-act=\"fillvacantdlg\"]').disabled"))
         await pg.locator('#pop [data-act="fillvacantdlg"]').click(); await pg.wait_for_timeout(300)
@@ -101,6 +104,7 @@ async def main():
         await pg.screenshot(path=OUTD + "/v10_fillall.png")
         await pg.keyboard.press("Control+z"); await pg.wait_for_timeout(700)
         print(" undo:", await ev("[UDS.app.D.buildings.length, UDS.app.vacantBlocks().length]"))
+        await pg.set_viewport_size({"width": 1440, "height": 900}); await pg.wait_for_timeout(500)
         # 6) F1 사용법
         await pg.keyboard.press("F1"); await pg.wait_for_timeout(300)
         print("F1 → dialog:", await ev("(document.querySelector('#dialog .dh2 b')||{}).textContent"))

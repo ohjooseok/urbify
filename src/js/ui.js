@@ -128,6 +128,9 @@
   /* 대상지 단추의 열쇠: 임의생성은 성격(도시·구도심)까지 */
   const sceneKey = (P) => (P.meta.scene === 'random' ? 'random:' + (P.meta.family || (P.meta.pattern === 'old' ? 'old' : 'new')) : P.meta.scene);
   const palNarrow = () => window.matchMedia('(max-width: 1120px)').matches;
+  /* 묶음의 픽토그램: UDSim+에 같은 뜻의 아이콘이 있으면 그것(대상지·도로·건물·조경·음영분석·3D 오브젝트·레이어) */
+  const GIC = { site: 'site', road: 'roads', bld: 'buildings', land: 'ctree', shade: 'sun', obj: 'mobility', lyr: 'layers' };
+  const gic = (g) => (GIC[g.k] ? UDS.uic(GIC[g.k], 16) : icon(g.ic, 16));
   const palItem = (key, ic, name, note) => `<button class="pi" data-pal="${key}" aria-pressed="false">${picto(ic, 26)}<span>${name}</span>${note ? `<small>${note}</small>` : ''}</button>`;
   function palBody(k) {
     if (k === 'site') {
@@ -163,9 +166,21 @@
   }
   ui.buildPalette = function () {
     const tool = (key, ic, name, kc) => `<button class="tl" data-pal="tool:${key}" aria-pressed="false" aria-label="${name}" data-tip="${name} (${kc})">${picto(ic, 30)}<span>${name}</span></button>`;
-    // 이름과 메뉴 막대(넓은 화면)
+    // 넓은 화면(v28, 교수님 말씀 2026-12-13 01:50: 아이콘·메뉴 구성·글꼴은 UDSim+ 기준): 맨 위에 이름(글자만), 그 아래 프로젝트와
+    // 도구 단추 다섯씩 두 줄(새로 만들기·열기·저장·내보내기·초기화 / 선택·이동·지우개·되돌리기·다시 하기). 메뉴 막대는 좁은 화면의 위쪽 막대에만
+    const hb = (attr, ic, name, tip, cls) => `<button type="button" class="tool hb${cls ? ' ' + cls : ''}" ${attr} data-tip="${tip}" aria-label="${tip}"><span class="ic-c">${UDS.uic(ic, 17)}</span><span>${name}</span></button>`;
     let h = '<div class="phd"><div class="pbrand"><b>Urbify</b><i>Interactive Urban Design Platform</i></div>' +
-      `<nav class="mbar" aria-label="메뉴">${MENUS.map(([k, n]) => `<button class="mb" data-act="menu" data-arg="${k}" aria-haspopup="menu" aria-expanded="false">${n}</button>`).join('')}</nav></div>`;
+      '<div class="hub" role="toolbar" aria-label="프로젝트와 도구">' +
+      hb('data-act="newproject"', 'plus', '새로 만들기', '새 프로젝트…') +
+      hb('data-act="openfile"', 'folder', '열기', `작업 파일 열기 (${KEYMOD}O)`) +
+      hb('data-act="savefile"', 'save', '저장', `작업 파일 저장 (${KEYMOD}S)`) +
+      hb('data-act="menu" data-arg="export" aria-haspopup="menu" aria-expanded="false"', 'export', '내보내기', '평면도·가로 단면·3D 모델·그림 내보내기') +
+      hb('data-act="menu" data-arg="reset" aria-haspopup="menu" aria-expanded="false"', 'reset', '초기화', '처음 상태로 되돌리기 · 전체 지우기') +
+      hb('data-pal="tool:select" aria-pressed="false"', 'select', '선택', '선택 (V)') +
+      hb('data-pal="tool:move" aria-pressed="false"', 'move', '이동', '이동 (M)') +
+      hb('data-pal="tool:erase" aria-pressed="false"', 'erase', '지우개', '지우개 (E)') +
+      hb('data-act="undo"', 'undo', '되돌리기', `되돌리기 (${KEYMOD}Z)`, 'ub') +
+      hb('data-act="redo"', 'redo', '다시 하기', `다시 하기 (${KEYMOD}Shift+Z)`, 'rb') + '</div></div>';
     // 되돌리기·다시 하기(넓은 화면) + 도구 셋
     h += '<div class="ptools" role="group" aria-label="도구">' +
       `<span class="ur"><button class="tl ub" data-act="undo" data-tip="되돌리기 (${KEYMOD}Z)" aria-label="되돌리기">${picto('undo', 30)}<span>되돌리기</span></button><button class="tl rb" data-act="redo" data-tip="다시 하기 (${KEYMOD}Shift+Z)" aria-label="다시 하기">${picto('redo', 30)}<span>다시 하기</span></button></span>` +
@@ -173,14 +188,14 @@
     h += '<div class="pscroll">';
     h += '<div class="psec" role="heading" aria-level="2">계획</div>'; // 대상지~조경: 그리고 놓는 메뉴
     PAL_GROUPS.forEach((g) => {
-      h += `<div class="pgrp" data-grp="${g.k}"><button class="pgh" data-act="palgrp" data-arg="${g.k}" aria-expanded="false" title="${g.name}">${icon(g.ic, 17)}<b><span class="lg">${g.name}</span><span class="sm">${g.short}</span></b><i class="pgv"></i>${icon('right', 13)}</button>` +
+      h += `<div class="pgrp" data-grp="${g.k}"><button class="pgh" data-act="palgrp" data-arg="${g.k}" aria-expanded="false" title="${g.name}"><span class="ic-c">${gic(g)}</span><b><span class="lg">${g.name}</span><span class="sm">${g.short}</span></b><i class="pgv"></i>${icon('right', 13)}</button>` +
         `<div class="pgb"><div class="pgi">${palBody(g.k)}</div></div></div>`;
     });
     h += '<div class="psec pvsec" role="heading" aria-level="2">보기·분석</div>'; // 음영분석·3D 오브젝트·레이어와 맨 아래 화면 배치·표현 다섯
     // 음영분석 · 3D 오브젝트 · 레이어: 펼치는 묶음(넓은 화면). 앞의 둘은 펼치지 않고도 켜고 끄는 스위치가 머리에 있다
     XGROUPS.forEach((g) => {
       if (g.ctx && !(app.P && app.ctxData())) return;
-      h += `<div class="pgrp xg" data-grp="${g.k}"><div class="pgx"><button class="pgh" data-act="palgrp" data-arg="${g.k}" aria-expanded="false" title="${g.name}">${icon(g.ic, 17)}<b><span class="lg">${g.name}</span><span class="sm">${g.name}</span></b><i class="pgv"></i>${icon('right', 13)}</button>` +
+      h += `<div class="pgrp xg" data-grp="${g.k}"><div class="pgx"><button class="pgh" data-act="palgrp" data-arg="${g.k}" aria-expanded="false" title="${g.name}"><span class="ic-c">${gic(g)}</span><b><span class="lg">${g.name}</span><span class="sm">${g.name}</span></b><i class="pgv"></i>${icon('right', 13)}</button>` +
         (g.sw ? `<button class="psw" role="switch" aria-checked="false" data-act="xsw" data-arg="${g.k}" aria-label="${g.name} 켜기" data-tip="${g.name} 켜기"><i></i></button>` : '') +
         `</div><div class="pgb"><div class="pgi"><div class="pform" data-xbody="${g.k}"></div></div></div></div>`;
     });
@@ -191,6 +206,9 @@
       '<span class="pvdiv" aria-hidden="true"></span>' +
       pvb('data-mode="color" aria-pressed="true"', 'shade', '모든 화면 채색') + pvb('data-mode="line" aria-pressed="false"', 'wire', '모든 화면 선 도면') + '</div></div>';
     h += '</div>';
+    // 넓은 화면: 왼쪽 맨 아래(UDSim+처럼) 온라인 저장·사용법·단축키·소개
+    const fi = (act, ic, name) => `<button type="button" class="nav-i" data-act="${act}"><span class="ic-c">${ic}</span><span>${name}</span></button>`;
+    h += `<div class="pfoot">${fi('online', UDS.uic('cloud', 16), '온라인 저장·과제')}${fi('help', UDS.uic('help', 16), '사용법')}${fi('keys', icon('keyboard', 16), '단축키')}${fi('about', UDS.uic('info', 16), 'Urbify 소개')}</div>`;
     $('#palette').innerHTML = h;
     $$('#palette [data-xbody]').forEach((el) => wireForm(el));
   };
@@ -372,6 +390,8 @@
     // 테마 단추: 지금 테마의 반대(다크면 해, 라이트면 달)
     const TH = UDS.TH, thb = $('#btnTheme');
     if (TH && thb) { const ic = TH.dark ? 'sun' : 'moon', nm = TH.dark ? '라이트 모드로 바꾸기' : '다크 모드로 바꾸기'; if (thb.dataset.icn !== ic) { thb.dataset.icn = ic; thb.innerHTML = icon(ic, 17); } thb.title = nm; thb.setAttribute('aria-label', nm); }
+    const cr = $('#crumb');
+    if (cr) { const nm = SCENE_NAME[P.meta.scene] || '', t = P.meta.title || nm || '계획'; cr.innerHTML = `<b>${esc(t)}</b><i>/</i><span>${nm && nm !== t ? esc(nm) + ' · ' : ''}${trim(P.site.w, 0)} × ${trim(P.site.h, 0)} m</span>${UDS.uic('chev', 14)}`; }
     $$('.ub').forEach((b) => { b.disabled = app.hi <= 0; });
     $$('.rb').forEach((b) => { b.disabled = app.hi >= app.hist.length - 1; });
     const a = $('#app');
@@ -1427,7 +1447,7 @@
   };
   ui.closePop = function () {
     const p = $('#pop');
-    if (p && !p.hidden) { if (p._kind === 'menu') $$('.mb[aria-expanded="true"]').forEach((b) => b.setAttribute('aria-expanded', 'false')); p.hidden = true; p._anchor = null; p._form = null; p._kind = null; return true; }
+    if (p && !p.hidden) { if (p._kind === 'menu') $$('[data-act="menu"][aria-expanded="true"]').forEach((b) => b.setAttribute('aria-expanded', 'false')); p.hidden = true; p._anchor = null; p._form = null; p._kind = null; return true; }
     return false;
   };
   ui.dialog = function (title, body, foot) {
@@ -1464,6 +1484,9 @@
         sep + cap('내보내기') + it('exportsvg', null, '평면도 (SVG · 1:1000)', { ic: 'file' }) + it('exportsecsvg', null, '가로 단면 (SVG · 1:100)', { ic: 'file' }) + it('exportsec', null, '가로 단면 (PNG)', { ic: 'image' }) + it('export3d', null, '3D 장면 (PNG)', { ic: 'image' }) + it('airender', null, 'AI 렌더 (Gemini 이미지)…', { ic: 'spark' }) + it('exportmodel', null, '3D 모델 (GLB·DAE·OBJ)…', { ic: 'cube' }) +
         sep + it('resetscene', null, '처음 상태로 되돌리기…', { ic: 'reset' }) + it('clearall', null, '전체 지우기…', { ic: 'trash', warn: true });
     }
+    if (k === 'export') return it('exportsvg', null, '평면도 (SVG · 1:1000)', { ic: 'file' }) + it('exportsecsvg', null, '가로 단면 (SVG · 1:100)', { ic: 'file' }) + it('exportsec', null, '가로 단면 (PNG)', { ic: 'image' }) + it('export3d', null, '3D 장면 (PNG)', { ic: 'image' }) + it('airender', null, 'AI 렌더 (Gemini 이미지)…', { ic: 'spark' }) + it('exportmodel', null, '3D 모델 (GLB·DAE·OBJ)…', { ic: 'cube' }) +
+      sep + it('savefile', null, '작업 파일 저장', { ic: 'download', key: KEYMOD + 'S' });
+    if (k === 'reset') return it('resetscene', null, '처음 상태로 되돌리기…', { ic: 'reset' }) + it('clearall', null, '전체 지우기…', { ic: 'trash', warn: true });
     if (k === 'edit') {
       const nSel = app.selList().length, nv = app.vacantBlocks().length;
       return it('undo', null, '되돌리기', { ic: 'undo', key: KEYMOD + 'Z', dis: app.hi <= 0 }) + it('redo', null, '다시 하기', { ic: 'redo', key: KEYMOD + 'Shift+Z', dis: app.hi >= app.hist.length - 1 }) +
@@ -1484,12 +1507,12 @@
         sep + it('fit2d', null, '대상지 전체 보기', { ic: 'fit' }) + (palNarrow() ? '' : it('panel', 'L', '왼쪽 메뉴', { check: !st.hideL }) + it('panel', 'R', '오른쪽 패널', { check: !st.hideR })) +
         (UDS.TH ? sep + cap('테마') + it('theme', 'dark', '다크', { check: UDS.TH.pref === 'dark' }) + it('theme', 'light', '라이트', { check: UDS.TH.pref === 'light' }) + it('theme', 'system', '시스템 설정 따름', { check: UDS.TH.pref === 'system' }) : '');
     }
-    return it('help', null, '사용법', { ic: 'help', key: 'F1' }) + it('keys', null, '단축키', { ic: 'keyboard' }) +
+    return it('help', null, '사용법', { ic: 'help', key: 'F1' }) + it('keys', null, '단축키', { ic: 'keyboard' }) + it('about', null, 'Urbify 소개', { ic: 'info' }) +
       sep + '<div class="mhead about"><b>Urbify</b><i>Interactive Urban Design Platform · ' + UDS.VERSION + ' (' + UDS.BUILD + ')</i>' +
       '<small class="mcopy">© 2026 Urban Planning &amp; Informatics Lab, School of Smart Cities, Korea University (Prof. Jooseok Oh). All rights reserved.</small></div>';
   }
   function menuPop(anchor, k) {
-    const p = ui.pop(anchor, `<div class="mlist" role="menu" aria-label="${(MENUS.find((x) => x[0] === k) || [])[1] || ''}">${menuHTML(k)}</div>`, 'mdrop');
+    const p = ui.pop(anchor, `<div class="mlist" role="menu" aria-label="${(MENUS.find((x) => x[0] === k) || [])[1] || { export: '내보내기', reset: '초기화' }[k] || ''}">${menuHTML(k)}</div>`, 'mdrop');
     if (p) { p._kind = 'menu'; anchor.setAttribute('aria-expanded', 'true'); }
   }
 
@@ -1510,6 +1533,30 @@
       '<hr>' + it('resetscene', 'reset', '처음 상태로 되돌리기', '이 대상지를 처음 열었을 때의 배치로') + it('clearall', 'trash', '전체 지우기', '도로·건물·시설물을 모두 지우고 빈 터로', 'warn'), 'menu proj');
   }
   /* 단축키 목록 */
+  /* Urbify 소개(v28, 교수님 말씀 2026-12-13 01:50: urbify도 about을 만들어줘): UDSim+의 About처럼 무엇을 하는 앱인지 한 줄씩,
+     시작·이름·첫 공개 날짜(2026-11-28 말씀: 날짜를 기록으로 남김), 자료 출처, 저작권 */
+  function aboutDlg() {
+    const row = (t, d) => `<dt>${t}</dt><dd>${d}</dd>`;
+    ui.dialog('Urbify 소개', '<div class="about">' +
+      `<div class="ab-h"><b>Urbify</b><span>Interactive Urban Design Platform · ${esc(String(UDS.VERSION))} · ${esc(String(UDS.BUILD))}</span></div>` +
+      '<p class="ab-p">도로를 그리면 가구·획지·건물이 따라 생기고, 평면·3D·가로 단면·지표·법규 검토를 한 화면에서 함께 보는 도시설계 수업용 웹 앱입니다.</p>' +
+      '<dl class="ab-l">' +
+      row('대상지', '가상 도시·구도심·빈 대상지, 지도에서 실제 지역 삽입') +
+      row('도로', '위계별 단면, 회전교차로, 단지 안 길, 하천·수변 공원') +
+      row('가구·획지', '도로를 따라 자동으로 나눔, 합치기·나누기, 가각') +
+      row('건물', '용도·층수·건축선 후퇴, 건폐율·용적률 맞춤 채우기, 입면·외장') +
+      row('가로 단면', '구간 편집, 지하시설, 건물 높이와 길 폭의 비(D/H)') +
+      row('지표·법규', '건폐율·용적률·도로율·녹지율·인구, 정북방향 일조 이격') +
+      row('3D·발표', '그림자·음영분석, 사람·차량, 눈높이 걷기·VR') +
+      row('실제 지역', '현황 건물 입면 추정, 외부공간 추정(시범)') +
+      row('내보내기', '평면·단면 SVG·PNG, 3D 모델 GLB·DAE·OBJ, AI 렌더') +
+      row('온라인', '연구실 계정으로 프로젝트 저장, 과제 제출') +
+      '</dl><p class="ab-n">분석과 추정은 수업용 단순 모델입니다. 무엇을 고려하는지는 사용법(F1)에 있습니다.</p>' +
+      '<dl class="ab-kv"><dt>시작</dt><dd>2026년 11월 11일 · 도시설계 샌드박스</dd><dt>이름</dt><dd>2026년 11월 15일 · Urbify</dd><dt>첫 공개</dt><dd>2026년 11월 16일 · v23</dd></dl>' +
+      '<p class="ab-n">지도 자료 © OpenStreetMap 기여자(ODbL), Overture Maps Foundation, OpenFreeMap · 브이월드 · 지도 프로그램 MapLibre GL JS(BSD-3), 3D three.js(MIT)</p>' +
+      '<p class="ab-c">© 2026 <a href="https://urban.korea.ac.kr" target="_blank" rel="noopener">Urban Planning &amp; Informatics Lab</a>, School of Smart Cities, Korea University (Prof. Jooseok Oh). All rights reserved.</p></div>',
+      '<button class="btn pri" data-act="closedlg">닫기</button>');
+  }
   function keysDlg() {
     const K = KEYMOD;
     const g = (title, rows) => `<tr class="kh"><th colspan="2">${title}</th></tr>` + rows.map(([k, d]) => `<tr><td><kbd>${k.split(' / ').join('</kbd> / <kbd>')}</kbd></td><td>${d}</td></tr>`).join('');
@@ -2035,6 +2082,7 @@
     delsel() { if (app.selList().length) app.deleteSelected(); },
     deselect() { app.select(null); },
     keys() { keysDlg(); },
+    about() { aboutDlg(); },
     panel(a) {
       const st = app.state;
       if (a === 'L') st.hideL = !st.hideL; else st.hideR = !st.hideR;
@@ -2307,6 +2355,7 @@
     bindSheet();
     bindTraffic();
     $$('[data-picto]').forEach((el) => { el.outerHTML = picto(el.dataset.picto, +el.dataset.size || 28); });
+    $$('[data-uic]').forEach((el) => { el.outerHTML = UDS.uic(el.dataset.uic, 16); });
     $$('.vmodes').forEach((el) => { el.outerHTML = vmodeHTML(el.dataset.vk); });
     ui.buildPalette();
     bindTips();

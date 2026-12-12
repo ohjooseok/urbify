@@ -7,7 +7,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231F6F5F'/%3E%3Cpath d='M5.4 5.4h7.2l2.2 9.2H5.4z' fill='%234EB09B'/%3E%3Cpath d='M5.4 18.2h9.8l2 8.4H5.4z' fill='%23FAE0C7'/%3E%3Cpath d='M15.5 5.4h11.1v5.2H16.7z' fill='%239AD3C5'/%3E%3Cpath d='M17.1 13.2h9.5v6.4h-8z' fill='%23F28076'/%3E%3Cpath d='M19.1 22.2h7.5v4.4h-6.4z' fill='%234EB09B'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
   /* 색은 다섯 가지에서 출발: 코랄 F28076 · 연분홍 FFB6AF · 크림 FAE0C7 · 살구 FBC193 · 청록 4EB09B.
@@ -17,14 +17,14 @@
      창이 좁아지면 로고·메뉴 막대·화면 설정이 위쪽 막대로 올라간다 */
   --paper:#f7f4f0; --panel:#ffffff; --ink:#262422; --mute:#756f69; --mute2:#9a938c;
   --hair:#dcd6ce; --hair2:#ebe6df; --fill:rgba(122,110,98,.11); --fill2:rgba(122,110,98,.2);
-  --accent:#4eb09b; --pic:#43a590; --accent-btn:#2b7f6e; --accent-ink:#1f6f5f; --accent-soft:#e0f1ec;
+  --accent:#262422; --pic:#262422; --on-pic:#fff; --chip:#ece7e1; --accent-btn:#262422; --accent-ink:#0066cc; --accent-soft:rgba(38,36,34,.07); --lab:#0071e3; --lab-soft:#e8f1fc;
   --err:#e5645a; --err-ink:#c4473c; --warn:#fbc193; --warn-ink:#a85b14; --ok:#4eb09b;
   --coral:#f28076; --pink:#ffb6af; --cream:#fae0c7; --apricot:#fbc193;
   --font:'Noto Sans KR','Noto Sans CJK KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;
   --sec-h:46%; --sheet-h:50px;
   --surface:#fff; --raised:#fff; --glass:rgba(255,255,255,.88); --glass2:rgba(255,255,255,.96); --hover:rgba(122,110,98,.08); --hover2:rgba(122,110,98,.14);
   --soft:#f8f5f1; --soft2:#faf8f5; --well:#ebe6df; --well2:#f1ede7; --switch-off:#cbc4bb; --knob:#fff; --grip:#cfc8c0; --hair-strong:#b5aea6; --view-bg:#fff;
-  --err-soft:#fbe7e3; --err-soft2:#fdf0ee; --warn-soft:#fdeede; --warn-text:#7a4310; --pri-hover:#236c5d; --accent-hover:#d2ebe4;
+  --err-soft:#fbe7e3; --err-soft2:#fdf0ee; --warn-soft:#fdeede; --warn-text:#7a4310; --pri-hover:#000; --accent-hover:rgba(38,36,34,.12);
   --tip:rgba(38,36,34,.94); --tip-solid:rgb(38,36,34); --toast:rgba(38,36,34,.92); --scrim:rgba(0,0,0,.34); --ln:#000;
   color-scheme:light;
 }
@@ -32,11 +32,11 @@
 :root[data-theme="dark"]{
   --paper:#111418; --panel:#181c21; --ink:#e7e9ec; --mute:#9ba3ac; --mute2:#6f7882;
   --hair:#2b3139; --hair2:#232930; --fill:rgba(255,255,255,.06); --fill2:rgba(255,255,255,.11);
-  --accent:#4eb09b; --pic:#3a9a86; --accent-btn:#2f8c7a; --accent-ink:#7bd2bf; --accent-soft:rgba(78,176,155,.17);
+  --accent:#e7e9ec; --pic:#e7e9ec; --on-pic:#181c21; --chip:#2a3038; --accent-btn:#e7e9ec; --accent-ink:#2997ff; --accent-soft:rgba(231,233,236,.1); --lab:#2997ff; --lab-soft:rgba(41,151,255,.16);
   --err:#ef6f64; --err-ink:#ff9088; --warn:#f2b47f; --warn-ink:#f5c08f; --ok:#4eb09b;
   --surface:#20252c; --raised:#2c333b; --glass:rgba(24,28,33,.86); --glass2:rgba(27,31,37,.97); --hover:rgba(255,255,255,.06); --hover2:rgba(255,255,255,.1);
   --soft:#1e2329; --soft2:#1b2025; --well:#242a31; --well2:#2a3038; --switch-off:#3c434c; --knob:#e7e9ec; --grip:#3c434c; --hair-strong:#4c545e; --view-bg:#14181c;
-  --err-soft:rgba(239,111,100,.16); --err-soft2:rgba(239,111,100,.1); --warn-soft:rgba(242,180,127,.14); --warn-text:#f5c08f; --pri-hover:#3a9e8a; --accent-hover:rgba(78,176,155,.26);
+  --err-soft:rgba(239,111,100,.16); --err-soft2:rgba(239,111,100,.1); --warn-soft:rgba(242,180,127,.14); --warn-text:#f5c08f; --pri-hover:#fff; --accent-hover:rgba(231,233,236,.16);
   --tip:rgba(48,54,62,.97); --tip-solid:rgb(48,54,62); --toast:rgba(48,54,62,.96); --scrim:rgba(0,0,0,.55); --ln:#e7e9ec;
   color-scheme:dark;
 }
@@ -61,16 +61,16 @@ button{cursor:pointer}
 .mtabs{display:none}
 
 /* 공통 부품 */
-.picto{display:inline-grid;place-items:center;border-radius:50%;background:var(--pic);color:#fff;flex:none}
+.picto{display:inline-grid;place-items:center;border-radius:50%;background:var(--chip);color:var(--ink);flex:none}
 .picto svg,.ico{display:block;flex:none}
-.brand{display:flex;align-items:center;gap:9px;font-size:15.5px;font-weight:800;white-space:nowrap;margin-right:6px;min-width:0}
+.brand{display:flex;align-items:center;gap:9px;font-size:15.5px;font-weight:700;white-space:nowrap;margin-right:6px;min-width:0}
 .brand .logo{display:block;flex:none}
-.brand b{font-weight:800;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.brand b{font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .brand i{display:none}
 .btn{height:30px;padding:0 11px;border:0;background:var(--fill);border-radius:8px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;text-decoration:none;color:var(--ink);font-weight:500}
 .btn:hover{background:var(--fill2)}
 .btn.sm{height:26px;padding:0 9px;font-size:12px;gap:4px;border-radius:7px}
-.btn.pri{background:var(--accent-btn);color:#fff;font-weight:700}
+.btn.pri{background:var(--accent-btn);color:var(--on-pic);font-weight:600}
 .btn.pri:hover{background:var(--pri-hover)}
 .btn.on{background:var(--accent-soft);color:var(--accent-ink)}
 .btn.on .ico{color:var(--accent)}
@@ -92,7 +92,7 @@ button{cursor:pointer}
 .seg.mode button{width:30px;height:30px;padding:0;border-radius:50%;display:grid;place-items:center}
 .seg.mode button .picto{background:none;color:var(--mute)}
 .seg.mode button[aria-pressed="true"]{background:none;box-shadow:none}
-.seg.mode button[aria-pressed="true"] .picto{background:var(--pic);color:#fff}
+.seg.mode button[aria-pressed="true"] .picto{background:var(--pic);color:var(--on-pic)}
 .seg.mode button:hover:not([aria-pressed="true"]) .picto{background:var(--hover2)}
 .ibtn[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent-ink)}
 .vb .ibtn[aria-pressed="true"]{background:var(--accent-soft)}
@@ -106,10 +106,34 @@ input[type="text"]:focus,input[type="number"]:focus,select:focus,textarea:focus{
 
 /* 왼쪽 메뉴: 로고 · 메뉴 막대 · 되돌리기와 도구 셋 · 묶음(이 부분만 굴림) · 화면 설정 */
 .palette{background:var(--panel);border-right:1px solid var(--hair);display:flex;flex-direction:column;overflow:hidden;padding:0;min-height:0;min-width:0}
-.phd{flex:none;padding:15px 16px 0}
-.pbrand{display:flex;flex-direction:column;min-width:0;padding:0 2px}
-.pbrand b{font-size:27px;font-weight:800;letter-spacing:-0.04em;line-height:1.05;color:var(--ink);white-space:nowrap}
-.pbrand i{font-style:normal;font-size:12px;color:var(--mute);line-height:1.3;margin-top:6px;letter-spacing:-0.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.phd{flex:none;padding:16px 12px 0 14px}
+/* 이름은 글자만(UDSim+처럼 19px), 그 아래 작은 부제 */
+.pbrand{display:flex;flex-direction:column;gap:1px;min-width:0;padding:0 4px 13px;border-bottom:1px solid var(--hair2)}
+.pbrand b{font-size:19px;font-weight:700;letter-spacing:-0.025em;line-height:1.2;color:var(--ink);white-space:nowrap}
+.pbrand i{font-style:normal;font-size:12px;color:var(--mute);line-height:1.3;letter-spacing:-0.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 프로젝트·도구 단추: 둥근 회색 안의 선 아이콘, 아래 이름. 쓰는 도구는 잉크(다크에서는 밝은) 원 */
+.hub{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px 0;padding:8px 0 10px;border-bottom:1px solid var(--hair2)}
+.tool.hb{display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 0 4px;border:0;border-radius:8px;background:none;color:var(--mute);font-size:10.5px;line-height:1.25;text-align:center;white-space:nowrap;letter-spacing:-0.03em;min-width:0}
+.tool.hb:hover:not(:disabled){background:var(--hover);color:var(--ink)}
+.tool.hb .ic-c{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--chip);color:var(--ink)}
+.tool.hb .uic{width:17px;height:17px}
+.tool.hb[aria-pressed="true"]{color:var(--ink);font-weight:600}
+.tool.hb[aria-pressed="true"] .ic-c{background:var(--pic);color:var(--on-pic)}
+.tool.hb:disabled{opacity:.35;cursor:default}
+.ic-c{display:grid;place-items:center;flex:none}
+/* 아래 메뉴: 온라인 저장·사용법·단축키·소개(넓은 화면) */
+.pfoot{display:none;flex:none;flex-direction:column;gap:1px;padding:8px 12px 12px;border-top:1px solid var(--hair2)}
+.nav-i{display:flex;align-items:center;gap:10px;height:34px;padding:0 8px;border:0;border-radius:999px;background:none;color:var(--ink);font-size:13px;text-align:left;width:100%;opacity:.86}
+.nav-i:hover{background:var(--hover);opacity:1}
+.nav-i .ic-c{width:26px;height:26px;border-radius:50%;background:transparent}
+.nav-i .uic,.nav-i .ico{width:16px;height:16px}
+/* 가운데 위 막대의 지금 계획 */
+.crumb{display:none;align-items:center;gap:8px;min-width:0;height:34px;margin-left:-8px;padding:0 8px;border:0;border-radius:999px;background:none;white-space:nowrap;font-size:13px;color:var(--mute);cursor:pointer}
+.crumb:hover,.crumb[aria-expanded="true"]{background:var(--hover)}
+.crumb b{color:var(--ink);font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis}
+.crumb i{font-style:normal;color:var(--hair-strong)}
+.crumb .uic{width:14px;height:14px;opacity:.7}
+.vmb{display:none}
 /* 메뉴 막대: Word처럼 글자 메뉴. 누르면 아래로 펼쳐진다 */
 .mbar{display:flex;gap:1px;margin:10px -5px 0;padding-bottom:6px}
 .mb{height:28px;padding:0 7px;border:0;background:none;border-radius:6px;font-size:13px;font-weight:500;color:var(--ink);white-space:nowrap;flex:none}
@@ -122,7 +146,7 @@ input[type="text"]:focus,input[type="number"]:focus,select:focus,textarea:focus{
 .ptools .rb::after{content:"";position:absolute;right:-4px;top:9px;bottom:9px;width:1px;background:var(--hair)}
 .ur .tl .picto{background:var(--fill2);color:var(--ink)}
 .ur .tl:disabled{opacity:.38;cursor:default}
-.ur .tl:hover:not(:disabled) .picto{background:var(--pic);color:#fff}
+.ur .tl:hover:not(:disabled) .picto{background:var(--pic);color:var(--on-pic)}
 .pscroll{flex:1 1 auto;min-height:0;overflow:auto;padding:8px 12px 16px}
 /* 도구(선택·이동·지우개): 넓은 화면에서는 픽토그램만, 이름은 풍선 도움말로 */
 .tl{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;flex:none;width:46px;height:42px;padding:0;border:0;background:none;border-radius:9px;font-size:11.5px;line-height:1.2;color:var(--ink);white-space:nowrap}
@@ -134,11 +158,11 @@ input[type="text"]:focus,input[type="number"]:focus,select:focus,textarea:focus{
 .pdice .picto{background:none;color:var(--mute)}
 .pdice:hover{background:var(--hover)}
 .pdice:hover .picto{color:var(--ink)}
-.pdice[aria-pressed="true"] .picto{background:var(--pic);color:#fff}
+.pdice[aria-pressed="true"] .picto{background:var(--pic);color:var(--on-pic)}
 .psep{height:1px;background:var(--hair2);margin:4px 8px}
 /* 메뉴 묶음 제목(Draw · View & Visibility) */
-.psec{margin:4px 2px 8px;font-size:15px;font-weight:800;color:var(--ink);letter-spacing:-.01em;line-height:1.25}
-.psec.pvsec{margin:14px 2px 8px;padding-top:12px;border-top:1px solid var(--hair2)}
+.psec{margin:6px 8px 4px;font-size:11.5px;font-weight:500;color:var(--mute);letter-spacing:-.01em;line-height:1.25}
+.psec.pvsec{margin:12px 8px 4px;padding-top:10px;border-top:1px solid var(--hair2)}
 .xg+.pview{margin:8px 0 6px;padding-top:0;border-top:0}
 /* 보기(조경 아래): 화면 배치 · 표현 · 그림자 · 사람·차량 · 시각 · 레이어 */
 .pview{margin:10px 0 6px;padding:10px 2px 0;border-top:1px solid var(--hair2)}
@@ -153,6 +177,7 @@ input[type="text"]:focus,input[type="number"]:focus,select:focus,textarea:focus{
 .psw{position:absolute;right:30px;top:50%;margin-top:-10px;width:34px;height:20px;padding:0;border:0;border-radius:10px;background:var(--switch-off);cursor:pointer;transition:background .15s}
 .psw i{position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:var(--knob);box-shadow:0 1px 2px rgba(0,0,0,.25);transition:left .15s}
 .psw[aria-checked="true"]{background:var(--accent-btn)}
+.psw[aria-checked="true"] i{background:var(--on-pic)}
 .psw[aria-checked="true"] i{left:16px}
 .psw:disabled{opacity:.4;cursor:default}
 .psw.sm{position:relative;right:auto;top:auto;margin:1px 0 0;flex:none;width:30px;height:18px}
@@ -189,7 +214,7 @@ input[type="text"]:focus,input[type="number"]:focus,select:focus,textarea:focus{
 .tb tr.mut td{color:var(--mute)}
 .psep2{height:1px;margin:10px 12px 4px;background:var(--hair)}
 /* 3D의 단면 위치 글자(A·A′) */
-.sec3d{position:absolute;left:0;top:0;z-index:3;margin:-24px 0 0 -11px;min-width:22px;height:20px;padding:0 5px;border-radius:10px;background:#E0533F;color:#fff;font-size:11px;font-weight:800;line-height:20px;text-align:center;pointer-events:auto;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.sec3d{position:absolute;left:0;top:0;z-index:3;margin:-24px 0 0 -11px;min-width:22px;height:20px;padding:0 5px;border-radius:10px;background:#E0533F;color:#fff;font-size:11px;font-weight:700;line-height:20px;text-align:center;pointer-events:auto;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.25)}
 .sec3d[hidden]{display:none}
 /* 풍선 도움말 */
 .htip{position:fixed;z-index:60;max-width:260px;padding:6px 9px;border-radius:8px;background:var(--tip);color:#fff;font-size:12px;line-height:1.4;letter-spacing:-0.01em;pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.2)}
@@ -209,17 +234,25 @@ input[type="text"]:focus,input[type="number"]:focus,select:focus,textarea:focus{
 .ptools .tl:not(.ub):not(.rb):hover .picto{background:var(--fill2);color:var(--ink)}
 .tl[aria-pressed="true"]{background:none;font-weight:700}
 .tl[aria-pressed="true"]:hover{background:var(--hover)}
-.ptools .tl:not(.ub):not(.rb)[aria-pressed="true"] .picto{background:var(--pic);color:#fff}
+.ptools .tl:not(.ub):not(.rb)[aria-pressed="true"] .picto{background:var(--pic);color:var(--on-pic)}
 .pgrp+.pgrp{margin-top:4px}
-.pgh{display:flex;align-items:center;gap:8px;width:100%;height:36px;padding:0 7px 0 10px;border:0;border-radius:9px;background:var(--fill);text-align:left;color:var(--ink)}
-.pgh:hover{background:var(--fill2)}
-.pgh b{flex:none;font-size:12.5px;font-weight:700;white-space:nowrap}
+.pgh{display:flex;align-items:center;gap:10px;width:100%;height:36px;padding:0 9px 0 6px;border:0;border-radius:999px;background:none;text-align:left;color:var(--ink)}
+.pgh:hover{background:var(--hover)}
+.pgh b{flex:none;font-size:14px;font-weight:500;white-space:nowrap}
+.pgh .ic-c{width:26px;height:26px;border-radius:50%;color:var(--ink)}
+.pgh .uic,.pgh .ic-c>.ico{width:16px;height:16px}
+.pgrp.open>.pgh,.pgrp.open .pgx>.pgh{background:var(--fill)}
+.pgrp.open .pgh b{font-weight:600}
+.pgrp.open .pgh .ic-c{background:var(--pic);color:var(--on-pic)}
 .pgh b .sm{display:none}
 .pgv{flex:1 1 auto;min-width:0;font-style:normal;font-size:11.5px;color:var(--mute);text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pgh>.ico:last-child{color:var(--mute);transition:transform .16s ease}
 .pgrp.open .pgh>.ico:last-child{transform:rotate(90deg)}
-.pgrp.act .pgh{background:var(--accent-soft)}
-.pgrp.act .pgh>.ico:first-child,.pgrp.act .pgv{color:var(--accent-ink)}
+.pgrp.act .pgh{background:var(--fill)}
+.pgrp.act .pgh .ic-c{background:var(--pic);color:var(--on-pic)}
+.pgrp.act .pgv{color:var(--ink)}
+/* 펼친 묶음의 내용은 UDSim+의 단계 도구처럼 둥근 상자 안에 */
+@media (min-width:1121px){ .pgrp.open .pgi{margin:4px 2px 6px;padding:6px 6px 8px;border-radius:15px;background:var(--soft)} }
 .pgrp.act .pgv{font-weight:500}
 .pgb{display:grid;grid-template-rows:0fr;transition:grid-template-rows .18s ease}
 .pgrp.open .pgb{grid-template-rows:1fr}
@@ -230,7 +263,8 @@ input[type="text"]:focus,input[type="number"]:focus,select:focus,textarea:focus{
 .pi small{color:var(--mute);font-size:11.5px;font-variant-numeric:tabular-nums;flex:none;display:inline-flex;align-items:center;gap:5px}
 .usw{width:9px;height:9px;border-radius:2.5px;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.28);flex:none}
 .pi:hover{background:var(--hover)}
-.pi[aria-pressed="true"]{background:var(--accent-soft);font-weight:700}
+.pi[aria-pressed="true"]{background:var(--accent-soft);font-weight:600}
+.pi[aria-pressed="true"] .picto{background:var(--pic);color:var(--on-pic)}
 .psub{display:flex;align-items:center;gap:8px;padding:1px 6px 5px 43px;font-size:12px;color:var(--mute)}
 .psub select{flex:1;min-width:0;height:26px;font-size:12px}
 .pnote{margin:12px 8px 0;padding-top:9px;border-top:1px solid var(--hair2);font-size:11.5px;color:var(--mute);line-height:1.55}
@@ -283,7 +317,7 @@ input[type="text"]:focus,input[type="number"]:focus,select:focus,textarea:focus{
 .hint span{opacity:.9}
 /* 안내 글은 누름을 가로채지 않는다(그 밑의 도로 끝점·요소를 그대로 누르고 끌 수 있게). 단추만 누름을 받는다 */
 .hint{pointer-events:none}
-.hint .lenin{font-style:normal;font-weight:800;color:#9fe3cf;margin-right:2px;font-variant-numeric:tabular-nums}
+.hint .lenin{font-style:normal;font-weight:700;color:#9fe3cf;margin-right:2px;font-variant-numeric:tabular-nums}
 .hint .btn{pointer-events:auto}
 .hint .btn{background:rgba(255,255,255,.18);color:#fff}
 .hint .btn.pri{background:#fff;color:var(--ink)}
@@ -308,7 +342,7 @@ input[type="text"]:focus,input[type="number"]:focus,select:focus,textarea:focus{
 .compass:focus-visible{outline:2px solid var(--accent-btn);outline-offset:2px}
 .compass .cn{position:absolute;left:50%;top:50%;width:6px;height:24px;margin:-12px 0 0 -3px;background:linear-gradient(#E0533F 0 50%,#5f6368 50% 100%);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
 .compass b{position:absolute;left:50%;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;font-size:9px;font-weight:700;line-height:12px;text-align:center;color:var(--mute)}
-.compass b[data-c="0"]{color:#C8402D;font-weight:800}
+.compass b[data-c="0"]{color:#C8402D;font-weight:700}
 .no3d{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--mute);margin:0}
 .splitter{background:var(--paper);border-top:1px solid var(--hair);border-bottom:1px solid var(--hair);cursor:ns-resize;position:relative;touch-action:none}
 .splitter::after{content:"";position:absolute;left:50%;top:2px;width:36px;height:3px;margin-left:-18px;border-radius:2px;background:var(--grip)}
@@ -317,7 +351,7 @@ input[type="text"]:focus,input[type="number"]:focus,select:focus,textarea:focus{
 .sechead{border-bottom:1px solid var(--hair2);min-width:0}
 .secrow{display:flex;align-items:center;gap:8px;padding:0 10px;height:38px;min-width:0;overflow:hidden}
 .secrow>*{flex:0 0 auto}
-.secrow .st{font-size:13px;font-weight:800;white-space:nowrap}
+.secrow .st{font-size:13px;font-weight:700;white-space:nowrap}
 .secrow>select{height:26px;width:auto;max-width:190px;min-width:84px;flex:0 1 auto}
 .secrow>.grow{flex:1 1 auto}
 .secrow.ctx{height:36px;border-top:1px solid var(--hair2);background:var(--soft2);overflow-x:auto;scrollbar-width:none}
@@ -368,7 +402,7 @@ input[type="text"]:focus,input[type="number"]:focus,select:focus,textarea:focus{
 .pane{overflow:auto;padding:0 3px 28px;min-height:0;overscroll-behavior:contain}
 .phead{display:flex;align-items:center;gap:10px;padding:12px 12px 10px}
 .pt{flex:1 1 auto;min-width:0;display:flex;flex-direction:column}
-.pt b{font-size:14px;font-weight:800;line-height:1.3;overflow-wrap:anywhere}
+.pt b{font-size:14px;font-weight:700;line-height:1.3;overflow-wrap:anywhere}
 .pt span{font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
 .pa{display:flex;gap:4px;flex:none}
 .lead{margin:0 12px 8px;font-size:12px;color:var(--mute);line-height:1.6}
@@ -433,7 +467,7 @@ input[type="text"]:focus,input[type="number"]:focus,select:focus,textarea:focus{
 .stats:not(.five) .stat:nth-child(odd){border-right:1px solid var(--hair2)}
 .stats:not(.five) .stat:nth-child(n+3){border-top:1px solid var(--hair2)}
 .stat span{font-size:11.5px;color:var(--mute)}
-.stat b{font-size:19px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.2}
+.stat b{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.2}
 .stat i{font-style:normal;font-size:11px;color:var(--mute)}
 .stats.five{grid-template-columns:repeat(5,minmax(0,auto));margin:2px 0 8px}
 .stats.five .stat{padding:7px 6px 7px 12px}
@@ -501,7 +535,7 @@ input[type="text"]:focus,input[type="number"]:focus,select:focus,textarea:focus{
 .mm.warn .ml,.mm.warn .mk{color:var(--err-ink)}
 .mcap{padding:7px 10px 2px 32px;font-size:11.5px;color:var(--mute)}
 .mhead{display:flex;flex-direction:column;gap:1px;padding:6px 10px 8px 32px;margin-bottom:4px;border-bottom:1px solid var(--hair2)}
-.mhead b{font-size:13px;font-weight:800}
+.mhead b{font-size:13px;font-weight:700}
 .mhead i{font-style:normal;font-size:11.5px;color:var(--mute)}
 .mhead.about{margin:0;padding-top:4px;border-bottom:0;max-width:300px}
 .mhead .mcopy{display:block;margin-top:7px;padding-top:7px;border-top:1px solid var(--hair2);font-size:10.5px;line-height:1.45;color:var(--mute);white-space:normal;letter-spacing:-0.005em}
@@ -515,7 +549,7 @@ kbd{font:inherit;font-size:11.5px;padding:1px 6px;border-radius:5px;background:v
 .btn.tbtn.proj{background:none;box-shadow:inset 0 0 0 1px var(--hair);padding:0 11px 0 9px;margin-right:2px;font-weight:700}
 .btn.tbtn.proj:hover{background:var(--fill)}
 .pop.proj{min-width:272px}
-.pt2.pj{display:flex;flex-direction:column;gap:1px;padding:6px 8px 8px;font-size:13px;font-weight:800;border-bottom:1px solid var(--hair2);margin-bottom:4px}
+.pt2.pj{display:flex;flex-direction:column;gap:1px;padding:6px 8px 8px;font-size:13px;font-weight:700;border-bottom:1px solid var(--hair2);margin-bottom:4px}
 .pt2.pj i{font-style:normal;font-weight:400;font-size:11.5px;color:var(--mute);font-variant-numeric:tabular-nums}
 .mi.warn b,.mi.warn .ico{color:var(--err-ink)}
 /* 새 프로젝트: 대상지 종류 목록 */
@@ -530,7 +564,7 @@ kbd{font:inherit;font-size:11.5px;padding:1px 6px;border-radius:5px;background:v
 .nrow>.ncard{flex:1 1 auto;border-bottom:0;min-width:0}
 .nrand{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;width:76px;border:0;border-left:1px solid var(--hair2);background:none;font-size:11.5px;font-weight:700;color:var(--accent-ink)}
 .nrand:hover{background:var(--soft)}
-.nrand .picto{background:var(--pic);color:#fff}
+.nrand .picto{background:var(--lab);color:#fff}
 /* 빈 대상지: 크기 */
 .sizef{display:flex;align-items:center;gap:8px;margin:2px 0 10px;flex-wrap:wrap}
 .sizef label{display:flex;align-items:center;gap:6px}
@@ -557,7 +591,7 @@ kbd{font:inherit;font-size:11.5px;padding:1px 6px;border-radius:5px;background:v
 .pop.form .pt2{padding-left:12px}
 /* 획지를 여럿 골랐을 때 누른 자리 옆에 뜨는 합치기 창 */
 .selpop{position:fixed;z-index:28;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 16px);padding:5px 5px 5px 12px;background:var(--glass2);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-radius:11px;box-shadow:0 0 0 .5px rgba(0,0,0,.16),0 8px 26px rgba(0,0,0,.2);font-size:12.5px;white-space:nowrap;user-select:none;-webkit-user-select:none}
-.selpop b{font-weight:800;font-variant-numeric:tabular-nums}
+.selpop b{font-weight:700;font-variant-numeric:tabular-nums}
 .selpop .why{white-space:normal;max-width:236px;color:var(--mute);font-size:11.5px;line-height:1.4}
 .selpop .ibtn{background:none}
 .selpop .ibtn:hover{background:var(--fill)}
@@ -567,7 +601,7 @@ kbd{font:inherit;font-size:11.5px;padding:1px 6px;border-radius:5px;background:v
 .dlg{background:var(--panel);border-radius:14px;width:min(560px,100%);max-height:100%;min-height:0;display:flex;flex-direction:column;box-shadow:0 0 0 .5px rgba(0,0,0,.12),0 22px 70px rgba(0,0,0,.3)}
 .dlg.big{width:min(880px,100%)}
 .dh2{display:flex;align-items:center;justify-content:space-between;padding:12px 12px 8px 16px}
-.dh2 b{font-size:15px;font-weight:800}
+.dh2 b{font-size:15px;font-weight:700}
 .db{padding:0 16px 8px;overflow:auto;min-height:0;font-size:13px;line-height:1.6;overscroll-behavior:contain}
 .db p{margin:0 0 10px}
 .db textarea{width:100%;height:auto;padding:8px;font-size:12px;line-height:1.4;resize:vertical;margin-bottom:8px}
@@ -575,6 +609,20 @@ kbd{font:inherit;font-size:11.5px;padding:1px 6px;border-radius:5px;background:v
 .db .tb{width:100%;margin:6px 0 10px}
 .db .tb.kv td:first-child{white-space:nowrap}
 .df{display:flex;gap:8px;padding:8px 16px 14px;flex-wrap:wrap;align-items:center}
+/* Urbify 소개(v28): UDSim+의 About처럼 이름 줄, 한 줄 설명, 기능은 이름·설명 두 칸 */
+.about{font-size:13px;line-height:1.55}
+.ab-h{display:flex;flex-direction:column;gap:1px;margin:0 0 10px}
+.ab-h b{font-size:19px;font-weight:700;letter-spacing:-0.025em;line-height:1.2}
+.ab-h span{font-size:12px;color:var(--mute)}
+.about .ab-p{margin:0 0 10px}
+.ab-l,.ab-kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0 0 10px;font-size:12.5px;line-height:1.45}
+.ab-l dt,.ab-kv dt{color:var(--mute);font-weight:600;white-space:nowrap}
+.ab-l dd,.ab-kv dd{margin:0}
+.ab-kv{padding-top:10px;border-top:1px solid var(--hair2)}
+.about .ab-n{margin:0 0 10px;font-size:12px;color:var(--mute)}
+.about .ab-c{margin:0;font-size:12px;color:var(--mute)}
+.about a{color:var(--accent-ink);text-decoration:none}
+.about a:hover{text-decoration:underline}
 .err{color:var(--err-ink)}
 .imgbox{border:1px solid var(--hair2);border-radius:8px;background:var(--soft2);padding:6px;margin-bottom:8px;max-height:46vh;overflow:auto}
 .imgbox img{display:block;max-width:100%;height:auto;margin:0 auto}
@@ -606,7 +654,7 @@ kbd{font:inherit;font-size:11.5px;padding:1px 6px;border-radius:5px;background:v
 .airf .seg button{height:25px;padding:0 9px;font-size:12px}
 .airchk{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mute);padding-left:104px}
 .airsec{border-top:1px solid var(--hair2);padding-top:9px;display:flex;flex-direction:column;gap:7px}
-.airsec>b{font-size:13px;font-weight:800}
+.airsec>b{font-size:13px;font-weight:700}
 .airsec .mut{margin:0;font-size:11.5px;line-height:1.5}
 .airsec .err{margin:0;font-size:12px}
 .airp summary{cursor:pointer;font-size:12px;color:var(--mute)}
@@ -659,7 +707,7 @@ kbd{font:inherit;font-size:11.5px;padding:1px 6px;border-radius:5px;background:v
 .rls{min-width:0;padding:10px 0 6px;border-top:1px solid var(--hair2)}
 .rls.rlwide{grid-column:1/-1}
 .rls h4{display:flex;align-items:center;gap:7px;margin:0 0 8px;font-size:13px;font-weight:700}
-.rls h4 i{width:18px;height:18px;border-radius:50%;background:var(--pic);color:#fff;font-style:normal;font-size:11px;font-weight:700;display:grid;place-items:center;flex:none;letter-spacing:0}
+.rls h4 i{width:18px;height:18px;border-radius:50%;background:var(--pic);color:var(--on-pic);font-style:normal;font-size:11px;font-weight:700;display:grid;place-items:center;flex:none;letter-spacing:0}
 .rlf{display:grid;grid-template-columns:68px minmax(0,1fr) auto;align-items:center;column-gap:8px;margin:0 0 6px}
 .rlf>span{font-size:12px;color:var(--mute)}
 .rlf input[type="text"],.rlf input[type="password"],.rlf select{width:100%;height:30px;min-width:0}
@@ -760,7 +808,7 @@ kbd{font:inherit;font-size:11.5px;padding:1px 6px;border-radius:5px;background:v
 .fl{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 0 5px;border:0;background:none;border-radius:8px;font-size:11px;line-height:1.2;color:var(--mute);min-width:0}
 .fl:hover{background:var(--hover)}
 .fl i{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:700;background:var(--fill2);color:var(--ink)}
-.fl.done i{background:var(--pic);color:#fff}
+.fl.done i{background:var(--pic);color:var(--on-pic)}
 .fl.cur i{box-shadow:0 0 0 2px var(--accent)}
 .fl.cur span{color:var(--ink);font-weight:700}
 .fl span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
@@ -808,11 +856,16 @@ kbd{font:inherit;font-size:11.5px;padding:1px 6px;border-radius:5px;background:v
   #app[data-hider]{--rw:0px}
   #app[data-hider] .side{display:none}
 }
-/* 넓은 화면: 위쪽 막대에 이름·메뉴·되돌리기·화면 배치·표현·레이어·테마, 왼쪽은 작업 도구만 */
+/* 넓은 화면(v28, UDSim+와 같은 구성): 왼쪽은 맨 위 이름부터 맨 아래 소개까지 위아래 끝까지, 위쪽 막대는 가운데 화면 위에만
+   (지금 계획의 이름·대상지·크기, 화면 배치·표현·보기·레이어·테마). 메뉴 막대 대신 왼쪽 위 단추 열 개 */
 @media (min-width:1121px){
-  #app{grid-template-rows:50px minmax(0,1fr);grid-template-areas:"top top top" "pal stage side"}
-  .top{display:flex;gap:10px;padding:0 14px 0 16px}
-  .phd,.pview{display:none!important}
+  #app{--lw:280px;grid-template-rows:50px minmax(0,1fr);grid-template-areas:"pal top side" "pal stage side"}
+  .top{display:flex;gap:10px;padding:0 14px 0 18px}
+  .top .brand,.top .mbar{display:none}
+  .pview,.ptools{display:none!important}
+  .pfoot{display:flex}
+  .crumb{display:flex}
+  .vmb{display:inline-flex}
   .top .ub,.top .rb{display:none} /* 넓은 화면: 되돌리기·다시 하기는 왼쪽 도구 줄(선택·이동·지우개 앞)에 */
   .brand{gap:10px;margin-right:12px}
   .brand b{font-size:21px;letter-spacing:-0.04em}
@@ -828,7 +881,7 @@ kbd{font:inherit;font-size:11.5px;padding:1px 6px;border-radius:5px;background:v
   #app[data-view="2d"] #v3d,#app[data-view="3d"] #v2d{display:none}
 }
 @media (max-width:1320px){
-  #app{--lw:240px;--rw:300px}
+  #app{--lw:268px;--rw:300px}
   .pbrand b{font-size:25px}
   .pbrand i{font-size:11.5px}
   .btn.tbtn:not(.proj) span{display:none}
@@ -874,7 +927,7 @@ kbd{font:inherit;font-size:11.5px;padding:1px 6px;border-radius:5px;background:v
   .pgh{width:100%;height:100%;padding:3px 0 2px;gap:4px;background:none;border-radius:9px}
   .pgh:hover{background:var(--hover)}
   .pgh>.ico:first-child{width:28px;height:28px;padding:5px;border-radius:50%;background:var(--fill)}
-  .pgrp.act .pgh>.ico:first-child{background:var(--accent-soft)}
+  .pgrp.act .pgh .ic-c{background:var(--pic);color:var(--on-pic)}
   .pgh b{font-size:10px}
   .pop.palp{min-width:232px;max-height:calc(100% - 96px)}
   /* 아래 시트: 손잡이를 끌거나 닫기 단추로 접는다. 열리면 그만큼 화면(평면·3D·단면)이 줄어든다 */
@@ -939,7 +992,7 @@ kbd{font:inherit;font-size:11.5px;padding:1px 6px;border-radius:5px;background:v
 .spbox.dragging svg.stereo{cursor:grabbing}
 .spbox svg.stereo{display:block;width:100%;max-width:290px;height:auto;margin:0 auto}
 .stereo .st-s{font-size:8.5px}
-.stereo .st-c{font-size:11px;font-weight:800}
+.stereo .st-c{font-size:11px;font-weight:700}
 .spleg{display:flex;justify-content:center;gap:12px;margin:2px 0 4px;font-size:11px;color:var(--mute)}
 .spleg span{display:inline-flex;align-items:center;gap:5px}
 .spleg i{display:inline-block;width:10px;height:10px;border-radius:2px}
@@ -994,7 +1047,7 @@ kbd{font:inherit;font-size:11.5px;padding:1px 6px;border-radius:5px;background:v
 .presSeg{display:inline-flex;gap:2px;padding:2px;border-radius:9px;background:var(--well)}
 .presBar button{height:28px;padding:0 11px;border:0;border-radius:7px;background:var(--surface);color:var(--ink);font:inherit;cursor:pointer;white-space:nowrap}
 .presSeg button{background:transparent}
-.presBar button[aria-pressed="true"]{background:var(--accent-btn);color:#fff}
+.presBar button[aria-pressed="true"]{background:var(--accent-btn);color:var(--on-pic)}
 .presBar button[data-na="1"]{opacity:.5}
 .presBar button:focus-visible,.presCk input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .presSep{width:1px;height:20px;background:var(--hair);margin:0 2px}
@@ -1018,6 +1071,7 @@ kbd{font:inherit;font-size:11.5px;padding:1px 6px;border-radius:5px;background:v
   <header class="top">
     <div class="brand"><b>Urbify</b><i>Interactive Urban Design Platform</i></div>
     <nav class="mbar tmb hide-m" aria-label="메뉴"><button class="mb" data-act="menu" data-arg="project" aria-haspopup="menu" aria-expanded="false">프로젝트</button><button class="mb" data-act="menu" data-arg="edit" aria-haspopup="menu" aria-expanded="false">편집</button><button class="mb" data-act="menu" data-arg="view" aria-haspopup="menu" aria-expanded="false">보기</button><button class="mb" data-act="menu" data-arg="help" aria-haspopup="menu" aria-expanded="false">도움말</button></nav>
+    <button type="button" class="crumb" id="crumb" data-act="menu" data-arg="project" aria-haspopup="menu" aria-expanded="false" title="프로젝트 메뉴"></button>
     <span class="grow"></span>
     <button class="ibtn ub" id="btnUndo" data-act="undo" data-ico="undo" title="되돌리기 (Ctrl+Z)" aria-label="되돌리기"></button>
     <button class="ibtn rb" id="btnRedo" data-act="redo" data-ico="redo" title="다시 하기 (Ctrl+Shift+Z)" aria-label="다시 하기"></button>
@@ -1032,6 +1086,7 @@ kbd{font:inherit;font-size:11.5px;padding:1px 6px;border-radius:5px;background:v
       <button data-mode="color" aria-pressed="true" title="채색" aria-label="채색"><span data-picto="shade" data-size="26"></span></button>
       <button data-mode="line" aria-pressed="false" title="선 도면" aria-label="선 도면"><span data-picto="wire" data-size="26"></span></button>
     </div>
+    <button class="btn tbtn hide-m vmb" data-act="menu" data-arg="view" aria-haspopup="menu" aria-expanded="false" title="보기 설정: 크게 보기, 발표 화면, 선 굵기, 현황 건물 표현, 그림자, 테마"><span data-uic="sliders"></span><span>보기</span></button>
     <button class="btn tbtn hide-m lyrb" id="btnLayers" data-act="layers" data-ico="layers"><span>레이어</span></button>
     <button class="ibtn thb" id="btnTheme" data-act="theme" data-ico="sun" title="라이트로 바꾸기" aria-label="화면 테마 바꾸기"></button>
     <button class="ibtn only-m" data-act="more" data-ico="more" aria-label="레이어·프로젝트·사용법"></button>
@@ -1096,7 +1151,7 @@ kbd{font:inherit;font-size:11.5px;padding:1px 6px;border-radius:5px;background:v
 (function (G) {
   'use strict';
   const UDS = (G.UDS = G.UDS || {});
-  UDS.VERSION = 'v27'; // build.py가 VERSION 파일 값과 빌드 날짜로 채운다
+  UDS.VERSION = 'v28'; // build.py가 VERSION 파일 값과 빌드 날짜로 채운다
   UDS.BUILD = '2026-12-13';
   const U = (UDS.U = {});
 
@@ -11386,6 +11441,131 @@ void main(){
     const f = LINE_FILL[name];
     return `<svg class="ico" viewBox="0 0 24 24" width="${sz}" height="${sz}" aria-hidden="true">${f ? `<path d="${f}" fill="currentColor" fill-opacity="0.5"/>` : ''}<path d="${d}" fill="none" stroke="currentColor" stroke-width="${name === 'more' ? 2.6 : 1.7}" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   };
+  /* UDSim+와 같은 선 아이콘(20×20, 선 1.6): 왼쪽 위 도구 단추·묶음·아래 메뉴에 써서 두 앱의 화면을 맞춘다(v28, 교수님 말씀 2026-12-13 01:50) */
+  const UIC = {
+    // online (alpha.59): the cloud, a person, an assignment, a link, a goal met and one missed
+    cloud: '<path d="M6 15.5h8.6a3.2 3.2 0 0 0 .3-6.4 4.8 4.8 0 0 0-9.3-.6A3.5 3.5 0 0 0 6 15.5z"/>',
+    user: '<circle cx="10" cy="6.8" r="3.2"/><path d="M3.8 16.8c.7-3.2 3.2-5 6.2-5s5.5 1.8 6.2 5"/>',
+    task: '<path d="M7.4 4H6a1.5 1.5 0 0 0-1.5 1.5v10A1.5 1.5 0 0 0 6 17h8a1.5 1.5 0 0 0 1.5-1.5v-10A1.5 1.5 0 0 0 14 4h-1.4"/><rect x="7.4" y="2.8" width="5.2" height="2.6" rx=".8"/><path d="m7.3 11.1 1.9 1.9 3.6-3.9"/>',
+    link: '<path d="M8.6 11.4a3.2 3.2 0 0 0 4.5 0l2.3-2.3a3.2 3.2 0 0 0-4.5-4.5l-.9.9"/><path d="M11.4 8.6a3.2 3.2 0 0 0-4.5 0l-2.3 2.3a3.2 3.2 0 0 0 4.5 4.5l.9-.9"/>',
+    ok: '<path d="m4.8 10.4 3.3 3.3 7.1-7.4"/>',
+    no: '<path d="m5.8 5.8 8.4 8.4M14.2 5.8l-8.4 8.4"/>',
+    add: '<path d="M10 4.5v11M4.5 10h11"/>',
+    // the 3D wind's volume (a box of air) and its vertical section (a wall cut through it), alpha.46
+    volume: '<path d="M10 3.5l6 3.2v6.6L10 16.5l-6-3.2V6.7z"/><path d="M4 6.7l6 3.2 6-3.2M10 9.9v6.6"/>',
+    section: '<path d="M3 16.5h14"/><rect x="5.5" y="4" width="9" height="12.5" rx=".8"/><path d="M5.5 8.5h9M5.5 12.5h9"/>',
+    site: '<rect x="3.5" y="3.5" width="13" height="13" rx="1.5"/><path d="M3.5 8h13M3.5 12h13M8 3.5v13M12 3.5v13"/>',
+    land: '<path d="M3.5 6.5 10 3l6.5 3.5L10 10z"/><path d="m3.5 10 6.5 3.5 6.5-3.5"/><path d="m3.5 13.5 6.5 3.5 6.5-3.5"/>',
+    roads: '<path d="M6 3v14M14 3v14"/><path d="M10 3.5v2.5M10 9v2.5M10 14.5V17"/>',
+    buildings: '<rect x="3.5" y="10" width="6" height="6.5" rx=".8"/><rect x="10.5" y="4" width="6" height="12.5" rx=".8"/><path d="M12.5 7h2M12.5 10h2M12.5 13h2"/>',
+    compare: '<rect x="3" y="4.5" width="6" height="11" rx="1.2"/><rect x="11" y="4.5" width="6" height="11" rx="1.2"/>',
+    plan: '<rect x="3.5" y="3.5" width="13" height="13" rx="1.5"/><path d="M3.5 10h6.5V3.5M10 10v6.5"/>',
+    cube: '<path d="M10 2.8 16.5 6.4v7.2L10 17.2l-6.5-3.6V6.4z"/><path d="m3.5 6.4 6.5 3.6 6.5-3.6M10 10v7.2"/>',
+    facade: '<rect x="4.5" y="3" width="11" height="14" rx="1"/><path d="M7.2 6.2h1.6M11.2 6.2h1.6M7.2 9.4h1.6M11.2 9.4h1.6M7.2 12.6h1.6M11.2 12.6h1.6"/>',
+    rect: '<rect x="4" y="4" width="12" height="12" rx="1" stroke-dasharray="2.4 2"/>',
+    brush: '<circle cx="10" cy="10" r="5.6"/><circle cx="10" cy="10" r="1.6" fill="currentColor"/>',
+    fill: '<path d="m9 3.5 6.5 6.5-5 5-6.5-6.5z"/><path d="M4 8.5h11.5"/><path d="M16.6 13.2c.8 1.2 1.2 2 1.2 2.6a1.2 1.2 0 0 1-2.4 0c0-.6.4-1.4 1.2-2.6z" fill="currentColor"/>',
+    erase: '<path d="m11.2 4.2 4.6 4.6-7.4 7.4H5.4L3.6 14.4a1.4 1.4 0 0 1 0-2z"/><path d="M7.6 7.8l4.6 4.6M9 16.2h7.4"/>',
+    road: '<path d="M4 16 16 4"/><path d="M7.2 16H4v-3.2M12.8 4H16v3.2"/>',
+    iroad: '<path d="M4 16 16 4" stroke-dasharray="2.2 2.2"/><circle cx="4" cy="16" r="1.4"/><circle cx="16" cy="4" r="1.4"/>',
+    stack: '<rect x="5" y="10" width="10" height="6.5" rx=".8"/><path d="M10 3v5M7.5 5.5h5"/>',
+    building: '<path d="M4 16.5V7l6-3.5L16 7v9.5z"/><path d="M8 16.5v-4h4v4"/>',
+    select: '<path d="m5 3.5 10 5.6-4.6 1.2-1.6 4.4z"/>',
+    autofill: '<path d="M4 16.5h12"/><rect x="5" y="11" width="2.6" height="5.5" rx=".5"/><rect x="8.7" y="7.5" width="2.6" height="9" rx=".5"/><rect x="12.4" y="4" width="2.6" height="12.5" rx=".5"/>',
+    undo: '<path d="M7.5 5 4 8.5 7.5 12"/><path d="M4 8.5h7.5a4.5 4.5 0 0 1 0 9H8"/>',
+    redo: '<path d="M12.5 5 16 8.5 12.5 12"/><path d="M16 8.5H8.5a4.5 4.5 0 0 0 0 9H12"/>',
+    export: '<path d="M10 3.5v9M6.5 9 10 12.5 13.5 9"/><path d="M4 13.5v2.2c0 .5.4.8.8.8h10.4c.4 0 .8-.3.8-.8v-2.2"/>',
+    sliders: '<path d="M4 6h7M14.5 6H16M4 14h2M9.5 14H16"/><circle cx="12.8" cy="6" r="1.7"/><circle cx="7.8" cy="14" r="1.7"/>',
+    info: '<circle cx="10" cy="10" r="6.8"/><path d="M10 9v4.5"/><circle cx="10" cy="6.6" r=".6" fill="currentColor"/>',
+    help: '<circle cx="10" cy="10" r="6.8"/><path d="M8 8.2a2 2 0 1 1 2.8 1.8c-.5.2-.8.7-.8 1.2v.6"/><circle cx="10" cy="13.9" r=".6" fill="currentColor"/>',
+    menu: '<path d="M4 6h12M4 10h12M4 14h12"/>',
+    close: '<path d="m5.5 5.5 9 9M14.5 5.5l-9 9"/>',
+    copy: '<rect x="7" y="7" width="9" height="9.5" rx="1.2"/><path d="M13 7V5.2c0-.6-.5-1-1-1H5c-.6 0-1 .4-1 1V12c0 .6.4 1 1 1h2"/>',
+    move: '<path d="M10 3v14M3 10h14M10 3 8 5M10 3l2 2M10 17l-2-2M10 17l2-2M3 10l2-2M3 10l2 2M17 10l-2-2M17 10l-2 2"/>',
+    rotate: '<path d="M15.5 9.5a5.5 5.5 0 1 1-2-4.3"/><path d="M15.8 3.8v3.6h-3.6"/>',
+    trash: '<path d="M4.5 6h11M8 6V4.5h4V6M6 6l.8 10.2c0 .5.4.8.8.8h4.8c.4 0 .8-.3.8-.8L14 6"/>',
+    file: '<path d="M5.5 3.5h6l3 3v10h-9z"/><path d="M11.5 3.5v3h3"/>',
+    parcels: '<rect x="3.5" y="3.5" width="13" height="13" rx="1.2"/><path d="M9 3.5v13M9 10h7.5"/>',
+    divide: '<rect x="3.5" y="3.5" width="13" height="13" rx="1.2" stroke-dasharray="2 2"/><path d="M10 2v16" stroke-width="2"/>',
+    merge: '<rect x="3.5" y="3.5" width="13" height="13" rx="1.2"/><path d="M10 6v8" stroke-dasharray="1.6 2.2"/><path d="M6.5 10h7"/>',
+    autodivide: '<rect x="3.5" y="3.5" width="13" height="13" rx="1.2"/><path d="M7.8 3.5v13M12.2 3.5v13M3.5 10h13"/>',
+    fit: '<path d="M3.5 7.5v-4h4M12.5 3.5h4v4M16.5 12.5v4h-4M7.5 16.5h-4v-4"/><rect x="7.2" y="7.2" width="5.6" height="5.6" rx="1"/>',
+    dice: '<rect x="3.5" y="3.5" width="13" height="13" rx="2.6"/><circle cx="7.1" cy="7.1" r="1" fill="currentColor"/><circle cx="12.9" cy="7.1" r="1" fill="currentColor"/><circle cx="10" cy="10" r="1" fill="currentColor"/><circle cx="7.1" cy="12.9" r="1" fill="currentColor"/><circle cx="12.9" cy="12.9" r="1" fill="currentColor"/>',
+    reset: '<path d="M4.6 10.5a5.4 5.4 0 1 0 1.9-4.6"/><path d="M4.4 3.6v3.7h3.7"/>',
+    sheet: '<rect x="3.5" y="3.5" width="13" height="13" rx="1.2"/><path d="M3.5 8h13M3.5 12.2h13M8.5 3.5v13"/>',
+    plus: '<path d="M5.5 3.5h6l3 3v10h-9z"/><path d="M11.5 3.5v3h3"/><path d="M10 9.2v5M7.5 11.7h5"/>',
+    folder: '<path d="M3.5 6.2V15c0 .6.4 1 1 1h11c.6 0 1-.4 1-1V8.2c0-.6-.4-1-1-1h-5.3L8.6 5.2H4.5c-.6 0-1 .4-1 1z"/>',
+    save: '<path d="M4.5 3.5h8.8l2.2 2.2v9.8c0 .6-.4 1-1 1h-10c-.6 0-1-.4-1-1V4.5c0-.6.4-1 1-1z"/><path d="M7 3.5v3.8h5.5V3.5M6.8 16.5v-5h6.4v5"/>',
+    /* the wind: three gusts, two curling back (alpha.37) */
+    wind: '<path d="M3 7.4h8.6a2.3 2.3 0 1 0-2.2-2.9"/><path d="M3 10.8h11.4a2.5 2.5 0 1 1-2.3 3.4"/><path d="M3 14.2h5.2"/>',
+    /* heat: a thermometer with rays (alpha.39) */
+    heat: '<path d="M8.4 11.7V4.9a1.6 1.6 0 0 1 3.2 0v6.8a3.3 3.3 0 1 1-3.2 0z"/><path d="M10 7.2v6.1"/><path d="M14.4 5.4h2.2M14.4 8.4h1.6"/>',
+    /* Cooling (alpha.41): a tree whose crown shades the ground; its measures: a tree, a canopy on posts, a planted roof,
+       permeable paving */
+    // Cooling (alpha.47, his word of 2026-12-09, 19:06: the tree was not read as cooling): a thermometer whose heat goes down
+    cool: '<path d="M6.9 11.7V4.9a1.6 1.6 0 0 1 3.2 0v6.8a3.3 3.3 0 1 1-3.2 0z"/><path d="M8.5 9.6v3.7"/><path d="M14.6 4.2v9.2M12.3 11.3l2.3 2.4 2.3-2.4"/>',
+    ctree: '<circle cx="10" cy="7.6" r="4.4"/><path d="M10 12v4.5M7.8 16.5h4.4"/>',
+    cshade: '<path d="M3.5 7.5 10 4.5l6.5 3z"/><path d="M5 7.5v9M15 7.5v9M3.5 16.5h13"/>',
+    croof: '<rect x="4" y="9" width="12" height="7.5" rx=".8"/><path d="M4 9c1-2 2-2 3 0 1-2 2-2 3 0 1-2 2-2 3 0 1-2 2-2 3 0"/>',
+    cpave: '<rect x="3.5" y="3.5" width="13" height="13" rx="1"/><path d="M8 3.5v13M12 3.5v13M3.5 8h13M3.5 12h13"/><circle cx="5.8" cy="5.8" r=".7" fill="currentColor"/><circle cx="14.2" cy="14.2" r=".7" fill="currentColor"/><circle cx="10" cy="10" r=".7" fill="currentColor"/>',
+    /* surfaces and rainwater (alpha.43): a drop over the ground, half of it soaking in */
+    eco: '<path d="M10 3.2c2.4 2.9 3.6 5 3.6 6.6a3.6 3.6 0 0 1-7.2 0c0-1.6 1.2-3.7 3.6-6.6z"/><path d="M3.5 16.5h13"/><path d="M6 16.5v-.9M10 16.5v-.9M14 16.5v-.9" stroke-dasharray="1 1"/>',
+    /* road traffic noise (alpha.42): a speaker's cone and its waves */
+    noise: '<path d="M3.5 8h2.6L10 5v10l-3.9-3H3.5z"/><path d="M12.6 7.6a3.4 3.4 0 0 1 0 4.8M14.8 5.6a6.2 6.2 0 0 1 0 8.8"/>',
+    /* Environment: a leaf with its vein (alpha.37) */
+    env: '<path d="M4.6 15.4C4.4 8.9 8.4 4.6 16 4c-.4 7.4-4.6 11.6-11.4 11.4z"/><path d="M4.6 15.4 11.2 8.8"/>',
+    sun: '<circle cx="10" cy="10" r="3.3"/><path d="M10 2.8v1.8M10 15.4v1.8M2.8 10h1.8M15.4 10h1.8M4.9 4.9l1.3 1.3M13.8 13.8l1.3 1.3M4.9 15.1l1.3-1.3M13.8 6.2l1.3-1.3"/>',
+    layers: '<path d="m10 3.5 6.5 3.5L10 10.5 3.5 7z"/><path d="m3.5 10.2 6.5 3.5 6.5-3.5"/><path d="m3.5 13.3 6.5 3.5 6.5-3.5"/>',
+    expand: '<path d="M3.5 7.5v-4h4M12.5 3.5h4v4M16.5 12.5v4h-4M7.5 16.5h-4v-4"/>',
+    shrink: '<path d="M7.5 3.5v4h-4M16.5 7.5h-4v-4M12.5 16.5v-4h4M3.5 12.5h4v4"/>',
+    mouse: '<rect x="5.5" y="3" width="9" height="14" rx="4.5"/><path d="M10 3v5M5.5 8h9"/>',
+    chev: '<path d="m6 8 4 4 4-4"/>',
+    chevUp: '<path d="m6 12 4-4 4 4"/>',
+    quad: '<rect x="3.5" y="3.5" width="13" height="13" rx="1.5"/><path d="M10 3.5v13M3.5 10h13"/>',
+    three: '<rect x="3.5" y="3.5" width="13" height="13" rx="1.5"/><path d="M11.5 3.5v13M11.5 10h5"/>',
+    /* the items of a building, a pictogram each (his word of 2026-12-08, 03:13): its uses (what goes on
+       in it), its roof, its facade type (its form) and the landmarks */
+    'u-res': '<path d="M3.8 9.3 10 4.2l6.2 5.1"/><path d="M5.6 8v8.5h8.8V8"/><path d="M8.6 16.5v-3.9h2.8v3.9"/>',
+    'u-ret': '<path d="M4.6 7.2h10.8l-.9 9.3H5.5z"/><path d="M7.5 9.2V6.3a2.5 2.5 0 0 1 5 0v2.9"/>',
+    'u-off': '<rect x="3.4" y="7" width="13.2" height="9.3" rx="1.6"/><path d="M7.6 7V5.5c0-.6.4-1 1-1h2.8c.6 0 1 .4 1 1V7"/><path d="M3.4 11.2h13.2"/><path d="M9 11.2v1.6h2v-1.6"/>',
+    'u-ind': '<path d="M3.4 16.5V9.6l4.2 2.6V9.6l4.2 2.6V4.2h3.4v12.3z"/><path d="M3.4 16.5h13.2"/>',
+    'u-civ': '<path d="M3.4 7.6 10 4l6.6 3.6z"/><path d="M5.4 9.6v5M8.5 9.6v5M11.5 9.6v5M14.6 9.6v5"/><path d="M3.4 16.5h13.2"/>',
+    'r-flat': '<path d="M5 16.5V8.4h10v8.1"/><path d="M3.6 8.4h12.8"/><path d="M3.6 16.5h12.8"/>',
+    'r-gable': '<path d="M5.2 16.5V10.6M14.8 16.5V10.6"/><path d="M3.4 11.6 10 5.2l6.6 6.4"/><path d="M3.6 16.5h12.8"/>',
+    'r-hip': '<path d="M5.2 16.5V10.6M14.8 16.5V10.6"/><path d="M3.4 10.6 6.9 6h6.2l3.5 4.6z"/><path d="M3.6 16.5h12.8"/>',
+    'f-house': '<path d="M3.6 9.4 10 4.3l6.4 5.1"/><path d="M5.4 8.1v8.4h9.2V8.1"/><rect x="8.3" y="10.6" width="3.4" height="3" rx=".4"/>',
+    'f-multi': '<rect x="4.2" y="6.8" width="11.6" height="9.7" rx=".8"/><path d="M6.9 9.6h1.6M11.5 9.6h1.6M6.9 13.2h1.6M11.5 13.2h1.6"/>',
+    'f-shop': '<path d="M4.6 9.6v6.9h10.8V9.6"/><path d="M3.4 9.6 4.9 5.4h10.2l1.5 4.2z"/><path d="M8.4 16.5v-3.6h3.2v3.6"/>',
+    'f-apt': '<rect x="6" y="2.8" width="8" height="13.7" rx=".8"/><path d="M8.2 5.8h3.6M8.2 8.6h3.6M8.2 11.4h3.6M8.2 14.2h3.6"/>',
+    'f-office': '<path d="M5.8 16.5V5.6L14.2 3v13.5"/><path d="M8.6 16.5V4.9M11.4 16.5V4"/>',
+    'f-pub': '<path d="M3.4 16.5h13.2"/><path d="M4.8 16.5v-5.4h10.4v5.4"/><path d="M6.7 11.1a3.3 3.3 0 0 1 6.6 0"/><path d="M10 7.8V5.4"/><path d="M8 13.6v2.9M12 13.6v2.9"/>',
+    'f-shed': '<path d="M3.4 16.5V10l4.4-3.6V10l4.4-3.6V10l4.4-3.6v10.1z"/>',
+    // a tall building's facade patterns (alpha.56): plain, bands at the slabs, fins, a diagonal grid, a mosaic of panels
+    'p-none': '<rect x="6" y="2.8" width="8" height="13.7" rx=".8"/><path d="M3.6 16.5h12.8"/>',
+    'p-bands': '<rect x="6" y="2.8" width="8" height="13.7" rx=".8"/><path d="M4.6 6.3h10.8M4.6 9.7h10.8M4.6 13.1h10.8"/>',
+    'p-fins': '<rect x="6" y="2.8" width="8" height="13.7" rx=".8"/><path d="M8.7 2.8v13.7M11.3 2.8v13.7"/>',
+    'p-diagrid': '<rect x="6" y="2.8" width="8" height="13.7" rx=".8"/><path d="M6 2.8 14 9.65 6 16.5M14 2.8 6 9.65 14 16.5"/>',
+    'p-mosaic': '<rect x="6" y="2.8" width="8" height="13.7" rx=".8"/><path d="M8.2 5.2h1.6v1.6H8.2zM10.6 8.4h1.6V10h-1.6zM8.2 11.6h1.6v1.6H8.2zM10.6 13.4h1.6"/>',
+    'k-bld': '<path d="M5.2 16.5V5.4h9.6v11.1"/><path d="M3.6 16.5h12.8"/><path d="M7.7 8.4h1.4M10.9 8.4h1.4M7.7 11.4h1.4M10.9 11.4h1.4"/>',
+    'k-station': '<path d="M3.4 16.5h13.2"/><path d="M4.4 16.5v-5.6a5.6 5.6 0 0 1 11.2 0v5.6"/><path d="M7.4 16.5v-4.6a2.6 2.6 0 0 1 5.2 0v4.6"/>',
+    'k-hall': '<path d="M2.4 9c1.4.4 2.7 0 3.6-1L7.6 4.8h4.8L14 8c.9 1 2.2 1.4 3.6 1"/><path d="M5.6 9.4v5.2M10 9.4v5.2M14.4 9.4v5.2"/><path d="M3.6 14.6h12.8v1.9H3.6z"/>',
+    'k-gate': '<path d="M2.6 7.6c1.3.4 2.5 0 3.4-.9L7.5 3.8h5l1.5 2.9c.9.9 2.1 1.3 3.4.9"/><path d="M4.4 16.5V8.4h11.2v8.1"/><path d="M7.8 16.5v-3a2.2 2.2 0 0 1 4.4 0v3"/>',
+    'k-pav': '<path d="M3.2 9.2 10 4.4l6.8 4.8z"/><path d="M5.2 9.2v5.2M14.8 9.2v5.2"/><path d="M3.8 14.4h12.4"/><path d="M5.6 16.5h8.8"/>',
+    eye: '<path d="M2.8 10s2.7-4.8 7.2-4.8 7.2 4.8 7.2 4.8-2.7 4.8-7.2 4.8S2.8 10 2.8 10z"/><circle cx="10" cy="10" r="2.2"/>',
+    // the views of the bottom bar (alpha.56, his word of 2026-12-10, 17:22): a box drawn to scale with its hidden edges, a box
+    // whose edges run to two vanishing points, and a tower seen from straight above, its roof and its walls; Eye is the eye
+    'v-axo': '<path d="M10 3 16.2 6.4v7.2L10 17l-6.2-3.4V6.4z"/><path d="m3.8 6.4 6.2 3.4 6.2-3.4M10 9.8V17"/><path d="M10 3v7.1m0 0-6.2 3.5m6.2-3.5 6.2 3.5" stroke-dasharray="1.3 1.5" opacity=".7"/>',
+    'v-persp': '<path d="M10.5 6.8V17M3.6 5.4v8.2M16.6 5.6v8.3"/><path d="M3.6 13.6 10.5 17l6.1-3.1M3.6 5.4l6.9 1.4 6.1-1.2M3.6 5.4 10 3.6l6.6 2"/>',
+    'v-top': '<rect x="3.5" y="3.5" width="13" height="13" rx="1"/><rect x="7.2" y="7.2" width="5.6" height="5.6" rx=".4"/><path d="m3.8 3.8 3.4 3.4m9-3.4-3.4 3.4m-9 9 3.4-3.4m9 3.4-3.4-3.4"/>',
+    mobility: '<path d="M3.5 12.8V9.9l1.6-3.4c.2-.4.6-.7 1.1-.7h7.6c.5 0 .9.3 1.1.7l1.6 3.4v2.9z"/><path d="M3.5 9.9h13M5.6 6.6l1.1 3.3M14.4 6.6l-1.1 3.3"/><circle cx="6.4" cy="13.6" r="1.4"/><circle cx="13.6" cy="13.6" r="1.4"/>',
+    play: '<path d="M7 5.2v9.6l7.6-4.8z" fill="currentColor" stroke-linejoin="round"/>',
+    pause: '<path d="M7.2 5.5v9M12.8 5.5v9" stroke-width="2.2"/>',
+    mark: '<rect x="3" y="11" width="4.4" height="5.5" rx=".7"/><rect x="7.8" y="7.4" width="4.4" height="9.1" rx=".7"/><rect x="12.6" y="3.5" width="4.4" height="13" rx=".7"/>',
+  };
+  UDS.uic = function (name, size) {
+    const sz = size || 20;
+    return `<svg class="uic" width="${sz}" height="${sz}" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${UIC[name] || ''}</svg>`;
+  };
   UDS.SEG_ICON = { sidewalk: 'ped', furniture: 'furniture', planting: 'leaf', biketrack: 'biketrack', bikelane: 'bike', parking: 'parking', lane: 'car', bus: 'bus', median: 'median', shared: 'shared', pedestrian: 'ped', estate: 'estate', trail: 'trail' };
   UDS.USE_ICON = { res: 'house', mixed: 'mixedb', com: 'shop', off: 'building', pub: 'civic', market: 'markethall' };
   UDS.PRESET_ICON = { dae3: 'roadwide', jung1: 'roadwide', jung2: 'road', jung3: 'road', so1: 'road', shared8: 'shared', shared6: 'shared', ped8: 'ped', estate4: 'estate', trail2: 'trail' };
@@ -18140,6 +18320,9 @@ void main(){
   /* 대상지 단추의 열쇠: 임의생성은 성격(도시·구도심)까지 */
   const sceneKey = (P) => (P.meta.scene === 'random' ? 'random:' + (P.meta.family || (P.meta.pattern === 'old' ? 'old' : 'new')) : P.meta.scene);
   const palNarrow = () => window.matchMedia('(max-width: 1120px)').matches;
+  /* 묶음의 픽토그램: UDSim+에 같은 뜻의 아이콘이 있으면 그것(대상지·도로·건물·조경·음영분석·3D 오브젝트·레이어) */
+  const GIC = { site: 'site', road: 'roads', bld: 'buildings', land: 'ctree', shade: 'sun', obj: 'mobility', lyr: 'layers' };
+  const gic = (g) => (GIC[g.k] ? UDS.uic(GIC[g.k], 16) : icon(g.ic, 16));
   const palItem = (key, ic, name, note) => `<button class="pi" data-pal="${key}" aria-pressed="false">${picto(ic, 26)}<span>${name}</span>${note ? `<small>${note}</small>` : ''}</button>`;
   function palBody(k) {
     if (k === 'site') {
@@ -18175,9 +18358,21 @@ void main(){
   }
   ui.buildPalette = function () {
     const tool = (key, ic, name, kc) => `<button class="tl" data-pal="tool:${key}" aria-pressed="false" aria-label="${name}" data-tip="${name} (${kc})">${picto(ic, 30)}<span>${name}</span></button>`;
-    // 이름과 메뉴 막대(넓은 화면)
+    // 넓은 화면(v28, 교수님 말씀 2026-12-13 01:50: 아이콘·메뉴 구성·글꼴은 UDSim+ 기준): 맨 위에 이름(글자만), 그 아래 프로젝트와
+    // 도구 단추 다섯씩 두 줄(새로 만들기·열기·저장·내보내기·초기화 / 선택·이동·지우개·되돌리기·다시 하기). 메뉴 막대는 좁은 화면의 위쪽 막대에만
+    const hb = (attr, ic, name, tip, cls) => `<button type="button" class="tool hb${cls ? ' ' + cls : ''}" ${attr} data-tip="${tip}" aria-label="${tip}"><span class="ic-c">${UDS.uic(ic, 17)}</span><span>${name}</span></button>`;
     let h = '<div class="phd"><div class="pbrand"><b>Urbify</b><i>Interactive Urban Design Platform</i></div>' +
-      `<nav class="mbar" aria-label="메뉴">${MENUS.map(([k, n]) => `<button class="mb" data-act="menu" data-arg="${k}" aria-haspopup="menu" aria-expanded="false">${n}</button>`).join('')}</nav></div>`;
+      '<div class="hub" role="toolbar" aria-label="프로젝트와 도구">' +
+      hb('data-act="newproject"', 'plus', '새로 만들기', '새 프로젝트…') +
+      hb('data-act="openfile"', 'folder', '열기', `작업 파일 열기 (${KEYMOD}O)`) +
+      hb('data-act="savefile"', 'save', '저장', `작업 파일 저장 (${KEYMOD}S)`) +
+      hb('data-act="menu" data-arg="export" aria-haspopup="menu" aria-expanded="false"', 'export', '내보내기', '평면도·가로 단면·3D 모델·그림 내보내기') +
+      hb('data-act="menu" data-arg="reset" aria-haspopup="menu" aria-expanded="false"', 'reset', '초기화', '처음 상태로 되돌리기 · 전체 지우기') +
+      hb('data-pal="tool:select" aria-pressed="false"', 'select', '선택', '선택 (V)') +
+      hb('data-pal="tool:move" aria-pressed="false"', 'move', '이동', '이동 (M)') +
+      hb('data-pal="tool:erase" aria-pressed="false"', 'erase', '지우개', '지우개 (E)') +
+      hb('data-act="undo"', 'undo', '되돌리기', `되돌리기 (${KEYMOD}Z)`, 'ub') +
+      hb('data-act="redo"', 'redo', '다시 하기', `다시 하기 (${KEYMOD}Shift+Z)`, 'rb') + '</div></div>';
     // 되돌리기·다시 하기(넓은 화면) + 도구 셋
     h += '<div class="ptools" role="group" aria-label="도구">' +
       `<span class="ur"><button class="tl ub" data-act="undo" data-tip="되돌리기 (${KEYMOD}Z)" aria-label="되돌리기">${picto('undo', 30)}<span>되돌리기</span></button><button class="tl rb" data-act="redo" data-tip="다시 하기 (${KEYMOD}Shift+Z)" aria-label="다시 하기">${picto('redo', 30)}<span>다시 하기</span></button></span>` +
@@ -18185,14 +18380,14 @@ void main(){
     h += '<div class="pscroll">';
     h += '<div class="psec" role="heading" aria-level="2">계획</div>'; // 대상지~조경: 그리고 놓는 메뉴
     PAL_GROUPS.forEach((g) => {
-      h += `<div class="pgrp" data-grp="${g.k}"><button class="pgh" data-act="palgrp" data-arg="${g.k}" aria-expanded="false" title="${g.name}">${icon(g.ic, 17)}<b><span class="lg">${g.name}</span><span class="sm">${g.short}</span></b><i class="pgv"></i>${icon('right', 13)}</button>` +
+      h += `<div class="pgrp" data-grp="${g.k}"><button class="pgh" data-act="palgrp" data-arg="${g.k}" aria-expanded="false" title="${g.name}"><span class="ic-c">${gic(g)}</span><b><span class="lg">${g.name}</span><span class="sm">${g.short}</span></b><i class="pgv"></i>${icon('right', 13)}</button>` +
         `<div class="pgb"><div class="pgi">${palBody(g.k)}</div></div></div>`;
     });
     h += '<div class="psec pvsec" role="heading" aria-level="2">보기·분석</div>'; // 음영분석·3D 오브젝트·레이어와 맨 아래 화면 배치·표현 다섯
     // 음영분석 · 3D 오브젝트 · 레이어: 펼치는 묶음(넓은 화면). 앞의 둘은 펼치지 않고도 켜고 끄는 스위치가 머리에 있다
     XGROUPS.forEach((g) => {
       if (g.ctx && !(app.P && app.ctxData())) return;
-      h += `<div class="pgrp xg" data-grp="${g.k}"><div class="pgx"><button class="pgh" data-act="palgrp" data-arg="${g.k}" aria-expanded="false" title="${g.name}">${icon(g.ic, 17)}<b><span class="lg">${g.name}</span><span class="sm">${g.name}</span></b><i class="pgv"></i>${icon('right', 13)}</button>` +
+      h += `<div class="pgrp xg" data-grp="${g.k}"><div class="pgx"><button class="pgh" data-act="palgrp" data-arg="${g.k}" aria-expanded="false" title="${g.name}"><span class="ic-c">${gic(g)}</span><b><span class="lg">${g.name}</span><span class="sm">${g.name}</span></b><i class="pgv"></i>${icon('right', 13)}</button>` +
         (g.sw ? `<button class="psw" role="switch" aria-checked="false" data-act="xsw" data-arg="${g.k}" aria-label="${g.name} 켜기" data-tip="${g.name} 켜기"><i></i></button>` : '') +
         `</div><div class="pgb"><div class="pgi"><div class="pform" data-xbody="${g.k}"></div></div></div></div>`;
     });
@@ -18203,6 +18398,9 @@ void main(){
       '<span class="pvdiv" aria-hidden="true"></span>' +
       pvb('data-mode="color" aria-pressed="true"', 'shade', '모든 화면 채색') + pvb('data-mode="line" aria-pressed="false"', 'wire', '모든 화면 선 도면') + '</div></div>';
     h += '</div>';
+    // 넓은 화면: 왼쪽 맨 아래(UDSim+처럼) 온라인 저장·사용법·단축키·소개
+    const fi = (act, ic, name) => `<button type="button" class="nav-i" data-act="${act}"><span class="ic-c">${ic}</span><span>${name}</span></button>`;
+    h += `<div class="pfoot">${fi('online', UDS.uic('cloud', 16), '온라인 저장·과제')}${fi('help', UDS.uic('help', 16), '사용법')}${fi('keys', icon('keyboard', 16), '단축키')}${fi('about', UDS.uic('info', 16), 'Urbify 소개')}</div>`;
     $('#palette').innerHTML = h;
     $$('#palette [data-xbody]').forEach((el) => wireForm(el));
   };
@@ -18384,6 +18582,8 @@ void main(){
     // 테마 단추: 지금 테마의 반대(다크면 해, 라이트면 달)
     const TH = UDS.TH, thb = $('#btnTheme');
     if (TH && thb) { const ic = TH.dark ? 'sun' : 'moon', nm = TH.dark ? '라이트 모드로 바꾸기' : '다크 모드로 바꾸기'; if (thb.dataset.icn !== ic) { thb.dataset.icn = ic; thb.innerHTML = icon(ic, 17); } thb.title = nm; thb.setAttribute('aria-label', nm); }
+    const cr = $('#crumb');
+    if (cr) { const nm = SCENE_NAME[P.meta.scene] || '', t = P.meta.title || nm || '계획'; cr.innerHTML = `<b>${esc(t)}</b><i>/</i><span>${nm && nm !== t ? esc(nm) + ' · ' : ''}${trim(P.site.w, 0)} × ${trim(P.site.h, 0)} m</span>${UDS.uic('chev', 14)}`; }
     $$('.ub').forEach((b) => { b.disabled = app.hi <= 0; });
     $$('.rb').forEach((b) => { b.disabled = app.hi >= app.hist.length - 1; });
     const a = $('#app');
@@ -19439,7 +19639,7 @@ void main(){
   };
   ui.closePop = function () {
     const p = $('#pop');
-    if (p && !p.hidden) { if (p._kind === 'menu') $$('.mb[aria-expanded="true"]').forEach((b) => b.setAttribute('aria-expanded', 'false')); p.hidden = true; p._anchor = null; p._form = null; p._kind = null; return true; }
+    if (p && !p.hidden) { if (p._kind === 'menu') $$('[data-act="menu"][aria-expanded="true"]').forEach((b) => b.setAttribute('aria-expanded', 'false')); p.hidden = true; p._anchor = null; p._form = null; p._kind = null; return true; }
     return false;
   };
   ui.dialog = function (title, body, foot) {
@@ -19476,6 +19676,9 @@ void main(){
         sep + cap('내보내기') + it('exportsvg', null, '평면도 (SVG · 1:1000)', { ic: 'file' }) + it('exportsecsvg', null, '가로 단면 (SVG · 1:100)', { ic: 'file' }) + it('exportsec', null, '가로 단면 (PNG)', { ic: 'image' }) + it('export3d', null, '3D 장면 (PNG)', { ic: 'image' }) + it('airender', null, 'AI 렌더 (Gemini 이미지)…', { ic: 'spark' }) + it('exportmodel', null, '3D 모델 (GLB·DAE·OBJ)…', { ic: 'cube' }) +
         sep + it('resetscene', null, '처음 상태로 되돌리기…', { ic: 'reset' }) + it('clearall', null, '전체 지우기…', { ic: 'trash', warn: true });
     }
+    if (k === 'export') return it('exportsvg', null, '평면도 (SVG · 1:1000)', { ic: 'file' }) + it('exportsecsvg', null, '가로 단면 (SVG · 1:100)', { ic: 'file' }) + it('exportsec', null, '가로 단면 (PNG)', { ic: 'image' }) + it('export3d', null, '3D 장면 (PNG)', { ic: 'image' }) + it('airender', null, 'AI 렌더 (Gemini 이미지)…', { ic: 'spark' }) + it('exportmodel', null, '3D 모델 (GLB·DAE·OBJ)…', { ic: 'cube' }) +
+      sep + it('savefile', null, '작업 파일 저장', { ic: 'download', key: KEYMOD + 'S' });
+    if (k === 'reset') return it('resetscene', null, '처음 상태로 되돌리기…', { ic: 'reset' }) + it('clearall', null, '전체 지우기…', { ic: 'trash', warn: true });
     if (k === 'edit') {
       const nSel = app.selList().length, nv = app.vacantBlocks().length;
       return it('undo', null, '되돌리기', { ic: 'undo', key: KEYMOD + 'Z', dis: app.hi <= 0 }) + it('redo', null, '다시 하기', { ic: 'redo', key: KEYMOD + 'Shift+Z', dis: app.hi >= app.hist.length - 1 }) +
@@ -19496,12 +19699,12 @@ void main(){
         sep + it('fit2d', null, '대상지 전체 보기', { ic: 'fit' }) + (palNarrow() ? '' : it('panel', 'L', '왼쪽 메뉴', { check: !st.hideL }) + it('panel', 'R', '오른쪽 패널', { check: !st.hideR })) +
         (UDS.TH ? sep + cap('테마') + it('theme', 'dark', '다크', { check: UDS.TH.pref === 'dark' }) + it('theme', 'light', '라이트', { check: UDS.TH.pref === 'light' }) + it('theme', 'system', '시스템 설정 따름', { check: UDS.TH.pref === 'system' }) : '');
     }
-    return it('help', null, '사용법', { ic: 'help', key: 'F1' }) + it('keys', null, '단축키', { ic: 'keyboard' }) +
+    return it('help', null, '사용법', { ic: 'help', key: 'F1' }) + it('keys', null, '단축키', { ic: 'keyboard' }) + it('about', null, 'Urbify 소개', { ic: 'info' }) +
       sep + '<div class="mhead about"><b>Urbify</b><i>Interactive Urban Design Platform · ' + UDS.VERSION + ' (' + UDS.BUILD + ')</i>' +
       '<small class="mcopy">© 2026 Urban Planning &amp; Informatics Lab, School of Smart Cities, Korea University (Prof. Jooseok Oh). All rights reserved.</small></div>';
   }
   function menuPop(anchor, k) {
-    const p = ui.pop(anchor, `<div class="mlist" role="menu" aria-label="${(MENUS.find((x) => x[0] === k) || [])[1] || ''}">${menuHTML(k)}</div>`, 'mdrop');
+    const p = ui.pop(anchor, `<div class="mlist" role="menu" aria-label="${(MENUS.find((x) => x[0] === k) || [])[1] || { export: '내보내기', reset: '초기화' }[k] || ''}">${menuHTML(k)}</div>`, 'mdrop');
     if (p) { p._kind = 'menu'; anchor.setAttribute('aria-expanded', 'true'); }
   }
 
@@ -19522,6 +19725,30 @@ void main(){
       '<hr>' + it('resetscene', 'reset', '처음 상태로 되돌리기', '이 대상지를 처음 열었을 때의 배치로') + it('clearall', 'trash', '전체 지우기', '도로·건물·시설물을 모두 지우고 빈 터로', 'warn'), 'menu proj');
   }
   /* 단축키 목록 */
+  /* Urbify 소개(v28, 교수님 말씀 2026-12-13 01:50: urbify도 about을 만들어줘): UDSim+의 About처럼 무엇을 하는 앱인지 한 줄씩,
+     시작·이름·첫 공개 날짜(2026-11-28 말씀: 날짜를 기록으로 남김), 자료 출처, 저작권 */
+  function aboutDlg() {
+    const row = (t, d) => `<dt>${t}</dt><dd>${d}</dd>`;
+    ui.dialog('Urbify 소개', '<div class="about">' +
+      `<div class="ab-h"><b>Urbify</b><span>Interactive Urban Design Platform · ${esc(String(UDS.VERSION))} · ${esc(String(UDS.BUILD))}</span></div>` +
+      '<p class="ab-p">도로를 그리면 가구·획지·건물이 따라 생기고, 평면·3D·가로 단면·지표·법규 검토를 한 화면에서 함께 보는 도시설계 수업용 웹 앱입니다.</p>' +
+      '<dl class="ab-l">' +
+      row('대상지', '가상 도시·구도심·빈 대상지, 지도에서 실제 지역 삽입') +
+      row('도로', '위계별 단면, 회전교차로, 단지 안 길, 하천·수변 공원') +
+      row('가구·획지', '도로를 따라 자동으로 나눔, 합치기·나누기, 가각') +
+      row('건물', '용도·층수·건축선 후퇴, 건폐율·용적률 맞춤 채우기, 입면·외장') +
+      row('가로 단면', '구간 편집, 지하시설, 건물 높이와 길 폭의 비(D/H)') +
+      row('지표·법규', '건폐율·용적률·도로율·녹지율·인구, 정북방향 일조 이격') +
+      row('3D·발표', '그림자·음영분석, 사람·차량, 눈높이 걷기·VR') +
+      row('실제 지역', '현황 건물 입면 추정, 외부공간 추정(시범)') +
+      row('내보내기', '평면·단면 SVG·PNG, 3D 모델 GLB·DAE·OBJ, AI 렌더') +
+      row('온라인', '연구실 계정으로 프로젝트 저장, 과제 제출') +
+      '</dl><p class="ab-n">분석과 추정은 수업용 단순 모델입니다. 무엇을 고려하는지는 사용법(F1)에 있습니다.</p>' +
+      '<dl class="ab-kv"><dt>시작</dt><dd>2026년 11월 11일 · 도시설계 샌드박스</dd><dt>이름</dt><dd>2026년 11월 15일 · Urbify</dd><dt>첫 공개</dt><dd>2026년 11월 16일 · v23</dd></dl>' +
+      '<p class="ab-n">지도 자료 © OpenStreetMap 기여자(ODbL), Overture Maps Foundation, OpenFreeMap · 브이월드 · 지도 프로그램 MapLibre GL JS(BSD-3), 3D three.js(MIT)</p>' +
+      '<p class="ab-c">© 2026 <a href="https://urban.korea.ac.kr" target="_blank" rel="noopener">Urban Planning &amp; Informatics Lab</a>, School of Smart Cities, Korea University (Prof. Jooseok Oh). All rights reserved.</p></div>',
+      '<button class="btn pri" data-act="closedlg">닫기</button>');
+  }
   function keysDlg() {
     const K = KEYMOD;
     const g = (title, rows) => `<tr class="kh"><th colspan="2">${title}</th></tr>` + rows.map(([k, d]) => `<tr><td><kbd>${k.split(' / ').join('</kbd> / <kbd>')}</kbd></td><td>${d}</td></tr>`).join('');
@@ -20047,6 +20274,7 @@ void main(){
     delsel() { if (app.selList().length) app.deleteSelected(); },
     deselect() { app.select(null); },
     keys() { keysDlg(); },
+    about() { aboutDlg(); },
     panel(a) {
       const st = app.state;
       if (a === 'L') st.hideL = !st.hideL; else st.hideR = !st.hideR;
@@ -20319,6 +20547,7 @@ void main(){
     bindSheet();
     bindTraffic();
     $$('[data-picto]').forEach((el) => { el.outerHTML = picto(el.dataset.picto, +el.dataset.size || 28); });
+    $$('[data-uic]').forEach((el) => { el.outerHTML = UDS.uic(el.dataset.uic, 16); });
     $$('.vmodes').forEach((el) => { el.outerHTML = vmodeHTML(el.dataset.vk); });
     ui.buildPalette();
     bindTips();
