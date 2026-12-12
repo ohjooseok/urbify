@@ -4,13 +4,15 @@ Interactive Urban Design Platform. 도시설계 수업용 웹 앱.
 도로를 그리면 가구·획지·건물이 따라 생기고, 평면·3D·가로 단면·지표·법규검토를 한 화면에서 함께 봄.
 설치·서버 없이 브라우저에서 HTML 파일 하나로 실행.
 
-- 배포 페이지: https://ohjooseok.github.io/urbify/
-- 이전 판 보관: https://ohjooseok.github.io/urbify/v24/ (v24.1, 입면 추정 전)
+- 배포 페이지: https://urban.korea.ac.kr/urbify/ (연구실 홈페이지가 이 저장소의 GitHub Pages를 이어 보여 줌, 계정·온라인 저장은 여기서)
+- 이전 판 보관: https://urban.korea.ac.kr/urbify/v25/ (v25), /v24/ (v24.1, 입면 추정 전), /v26/ (v26 시험판)
 - 내려받아 쓰기: `docs/index.html` 하나를 브라우저로 열기
 
 ## 주요 기능
 
 - 대상지: 가상 도시·구도심·임의생성 도시, 빈 대상지, 실제 지역([지도에서 삽입] — 인증키 없이 Overture Maps 건물·도로, 브이월드 인증키가 있으면 GIS건물통합정보·연속지적도, 수업 대상지 자료), 지도 캡처 그림에서 도로 읽기([프로젝트 → 새 프로젝트])
+- 외부공간(현황 추정): 지도에서 삽입한 현황 건물 둘레의 빈 땅을 주차장·광장·마당·조경으로 채움(레이어 체크박스 세 개)
+- 발표 화면(three.js): 둘러보기, 눈높이 걷기·조이스틱, VR, 사람·차량, 유리창 안 실내
 - 현황 건물 입면 추정: 외관 자료가 없어 층수·건축면적·평면 모양·용도·받을 때 면한 길로 유형(단독주택·다세대·근린상가·아파트·업무·공공·창고) 판정 → 재료·색·창·1층·간판·지붕(경사지붕 포함)을 결정적으로 입힘. 건물마다 유형·변주 고치기
 - 도로: 위계별 단면, 회전교차로, 단지 안 길, 하천·수변 공원
 - 가구·획지: 자동 분할, 합치기·나누기, 가각 전제
@@ -26,7 +28,7 @@ Interactive Urban Design Platform. 도시설계 수업용 웹 앱.
 
 | 경로 | 내용 |
 |---|---|
-| `src/` | 원본: `index.html`, `css/app.css`, `js/*.js`(기능별 모듈), `vendor/`(MapLibre GL JS, BSD-3), `data/`(수업 대상지 자료 목록 `sites.json`) |
+| `src/` | 원본: `index.html`, `css/app.css`, `js/*.js`(기능별 모듈), `vendor/`(MapLibre GL JS, BSD-3 · 발표 화면용 three.js 묶음, MIT), `data/`(수업 대상지 자료 목록 `sites.json`) |
 | `build.py` | `src/` → `docs/index.html` 한 파일로 묶기(스타일·스크립트 인라인, 버전·빌드 날짜 삽입), `vendor/`·`data/`는 `docs/`로 복사 |
 | `tools/shp2bundle.py` | 수업 대상지 자료 만들기: SHP(GIS건물통합정보·연속지적도) → `src/data/<id>.json` + `sites.json` |
 | `docs/` | 배포본(GitHub Pages: main 브랜치 `/docs`) |
