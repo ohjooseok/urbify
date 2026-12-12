@@ -344,7 +344,13 @@ void main(){ float lit=1.0;
     gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 16 });
     gtao.blendIntensity = 1.0;
     comp.addPass(gtao); comp.addPass(new T.OutputPass());
-    Object.assign(S, { comp, gtao });
+    // 시점이 움직이는 동안 그리는 가벼운 장면(교수님 말씀 2026-12-13 01:53: 둘러보기가 너무 끊김): 주변광 가림 없이 낮은 해상도의 버퍼에
+    // 그려 화면 크기로 늘린다. 버퍼를 따로 두어 움직임이 시작·멈출 때 버퍼를 새로 만들지 않는다(그 순간 끊기지 않게)
+    const rtFast = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: 4 });
+    const compFast = new T.EffectComposer(renderer, rtFast);
+    compFast.addPass(new T.RenderPass(scene, camera)); compFast.addPass(new T.OutputPass());
+    S.prCap = Math.min(S.basePR, 1); S.prMove = S.prCap; S.mlev = 0; S.movedAt = -1e9; S.fast = false;
+    Object.assign(S, { comp, gtao, compFast });
     initAgents();
     light();
     // 처음 시점: 3D 화면의 카메라 그대로
@@ -354,7 +360,7 @@ void main(){ float lit=1.0;
     S.orbit.target.set(c3.tx, c3.ty, c3.tz); S.orbit.enableDamping = true; S.orbit.dampingFactor = 0.09;
     S.orbit.maxPolarAngle = Math.PI * 0.495; S.orbit.zoomToCursor = true; S.orbit.screenSpacePanning = false;
     S.orbit.minDistance = 3; S.orbit.maxDistance = R * 5;
-    S.orbit.addEventListener('change', () => { S.dirty = true; });
+    S.orbit.addEventListener('change', () => { S.dirty = true; S.movedAt = performance.now(); }); // 끌기·휠로 시점이 바뀌는 동안은 가벼운 장면
     S.orbit.update();
     S.polys = footprints();
     S.lines = null;
@@ -369,6 +375,7 @@ void main(){ float lit=1.0;
     S.ro = new ResizeObserver(() => { resize(); S.dirty = true; }); S.ro.observe(S.root);
     resize();
     renderer.shadowMap.needsUpdate = true;
+    try { S.fast = true; draw(); } catch (e) { /* 무시: 다음 장면에서 */ } S.fast = false; // 가벼운 장면의 셰이더를 미리 만들어 둔다(처음 돌릴 때 멈칫하지 않게)
     if (!(navigator.xr && navigator.xr.isSessionSupported)) $('[data-pm="vr"]').dataset.na = '1';
     S.t0 = performance.now();
     renderer.setAnimationLoop(tick);
@@ -571,6 +578,7 @@ void main(){ float lit=1.0;
     if (S.vr) return;
     S.renderer.setSize(w, h, false);
     S.comp.setPixelRatio(S.renderer.getPixelRatio()); S.comp.setSize(w, h);
+    if (S.compFast) { S.compFast.setPixelRatio(S.prMove); S.compFast.setSize(w, h); }
     S.camera.aspect = w / h; S.camera.updateProjectionMatrix();
     if (S.lines) S.lines.children.forEach((l) => l.material.resolution.set(w * S.renderer.getPixelRatio(), h * S.renderer.getPixelRatio()));
     S.w = w; S.h = h;
@@ -581,16 +589,42 @@ void main(){ float lit=1.0;
     const A = S.ag, live = !!(A && A.ready && A.on && !document.hidden);
     if (live) A.acc += dt;
     if (S.vr) { stepVR(dt); if (live) { stepAgents(Math.min(A.acc, 0.1)); A.acc = 0; } S.sky.position.copy(S.rig.position); S.renderer.render(S.scene, S.camera); return; }
-    if (S.mode === 'walk') { if (stepWalk(dt)) S.dirty = true; }
-    else if (S.orbit.update()) S.dirty = true;
+    if (S.mode === 'walk' ? stepWalk(dt) : S.orbit.update()) { S.dirty = true; S.movedAt = now; }
+    // 시점이 움직이는 동안(지난 장면 뒤로 바뀌었거나, 멈추고 0.2초까지)은 가볍게, 멈추면 원래 화질로 한 장 다시 그린다.
+    // 지난 장면 뒤의 변화도 셈: 장면이 느린 기기에서 끄는 사이마다 무거운 장면이 끼지 않게
+    // 멈췄다고 볼 시간은 장면 사이 간격에 맞춘다(느린 기기에서 한 장면이 0.2초를 넘겨도 끄는 도중에 무거운 장면을 그리지 않게)
+    const gap = now - (S.tickAt || now);
+    S.tickMs = Math.max(gap, (S.tickMs || 0) * Math.pow(0.5, gap / 1000)); // 느린 장면 간격은 바로 올리고 1초에 반씩 줄인다
+    const moving = S.movedAt > (S.tickAt || 0) || now - S.movedAt < Math.max(STILL_MS, 2.5 * S.tickMs);
+    S.tickAt = now;
     if (live) {
-      if (TOUCH && !S.dirty && (S.odd = !S.odd)) return; // 휴대 기기: 사람·차량만 움직일 때는 초당 30장면으로 전력을 아낀다
+      if (!moving && !S.dirty && !S.fast && (S.odd = !S.odd)) return; // 사람·차량만 움직일 때는 초당 30장면(전력·발열을 아끼고 원래 화질을 지킴)
       stepAgents(Math.min(A.acc, 0.1)); A.acc = 0; S.dirty = true;
     }
+    if (!moving && S.fast) S.dirty = true;
     if (!S.dirty) return;
     S.dirty = false;
+    S.fast = moving;
     draw();
-    if (live) pace(now);
+    if (moving) paceMove(now); else if (live) pace(now);
+  }
+  const STILL_MS = 220;
+  /* 움직이는 동안의 화질 단계: [해상도 배율, 다중 표본(계단 줄임) 수]. 처음에는 화면 원래 해상도(1배까지)에 다중 표본 넷,
+     움직이는 장면이 계속 느리면(초당 45장면 아래) 한 단계씩 낮춘다(이 화면을 닫을 때까지). 멈춘 장면은 늘 원래 화질 */
+  const MOVE_LEVELS = [[1, 4], [0.8, 4], [0.8, 0], [0.64, 0], [0.5, 0]];
+  function setMoveLevel(i) {
+    S.mlev = Math.max(0, Math.min(MOVE_LEVELS.length - 1, i));
+    const [k, smp] = MOVE_LEVELS[S.mlev];
+    S.prMove = Math.max(0.5, S.prCap * k);
+    for (const rt of [S.compFast.renderTarget1, S.compFast.renderTarget2]) if (rt.samples !== smp) { rt.samples = smp; rt.dispose(); }
+    S.compFast.setPixelRatio(S.prMove); S.compFast.setSize(S.w, S.h);
+  }
+  function paceMove(now) {
+    const p = S.mpace && now - S.mpace.last < 100 ? S.mpace : (S.mpace = { t: now, n: 0, last: now });
+    p.last = now;
+    if (++p.n < 20) return;
+    const ms = (now - p.t) / p.n; S.mpace = null;
+    if (ms > 22 && S.mlev < MOVE_LEVELS.length - 1) setMoveLevel(S.mlev + 1);
   }
   /* 사람·차량이 움직이는 동안 장면이 계속 느리면(초당 20장면 아래) 화면 해상도를 한 단계씩 낮춘다(그림 저장은 원래 해상도로) */
   function pace(now) {
@@ -602,6 +636,9 @@ void main(){ float lit=1.0;
   }
   function draw() {
     S.sky.position.copy(S.camera.position);
+    const fast = S.fast && S.compFast, pr = fast ? S.prMove : S.renderer.getPixelRatio();
+    if (S.lines) S.lines.children.forEach((l) => l.material.resolution.set(S.w * pr, S.h * pr)); // 선 굵기는 그리는 버퍼의 화소로
+    if (fast) { S.compFast.render(); S.frames = (S.frames || 0) + 1; S.fastFrames = (S.fastFrames || 0) + 1; return; }
     S.gtao.enabled = S.opt.ao;
     const d = S.comp.readBuffer.depthTexture; // 이번 장면을 그릴 버퍼의 깊이를 주변광 가림에
     if (d && S.gtao.depthTexture !== d) { const g = S.gtao; g.depthTexture = d; g.gtaoMaterial.uniforms.tDepth.value = d; g.pdMaterial.uniforms.tDepth.value = d; if (g.depthRenderMaterial) g.depthRenderMaterial.uniforms.tDepth.value = d; }
@@ -612,7 +649,7 @@ void main(){ float lit=1.0;
     const r = S.renderer, pr = r.getPixelRatio(), b = S.basePR || pr, k = Math.min(2, 4096 / Math.max(S.w * b, S.h * b));
     let url = '';
     try {
-      r.setPixelRatio(b * k); resize(); draw(); url = S.cv.toDataURL('image/png');
+      r.setPixelRatio(b * k); resize(); S.fast = false; draw(); url = S.cv.toDataURL('image/png');
     } catch (e) { url = ''; } finally { r.setPixelRatio(pr); resize(); S.dirty = true; }
     if (!url || url.length < 100) { UDS.ui.toast('그림을 만들지 못했습니다.'); return; }
     const base = (UDS.app.P.meta.title || '도시설계').replace(/[\\/:*?"<>|\s]+/g, '_');
@@ -654,7 +691,7 @@ void main(){ float lit=1.0;
   function onMove(e) {
     if (S.mode !== 'walk' || !S.drag || S.drag.id !== e.pointerId) return;
     const w = S.walk; w.yaw -= (e.clientX - S.drag.x) * LOOK; w.pitch = U.clamp(w.pitch - (e.clientY - S.drag.y) * LOOK, -1.35, 1.35);
-    S.drag.x = e.clientX; S.drag.y = e.clientY; applyWalk(); S.dirty = true;
+    S.drag.x = e.clientX; S.drag.y = e.clientY; applyWalk(); S.dirty = true; S.movedAt = performance.now(); // 끌어서 둘러보는 동안도 가볍게
   }
   function onUp(e) { if (S.drag && S.drag.id === e.pointerId) S.drag = null; }
   const MOVE_KEYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight'];
@@ -692,5 +729,9 @@ void main(){ float lit=1.0;
   PR.state = () => S; // 검사용
   PR.test = { step: (dt) => stepWalk(dt), blocked: (x, y) => blocked(x, y), setMode: (m) => setMode(m), shot: () => shot(),
     agents: () => (S && S.ag ? { on: S.ag.on, ready: S.ag.ready, n: S.ag.n, k: S.ag.k, vis: ['box', 'cyl', 'sph'].map((k) => S.ag.m[k].visible) } : null),
-    joy: (x, y) => { S.joy = x === null ? null : { x, y }; }, draw: () => draw(), stepAgents: (dt) => stepAgents(dt) };
+    joy: (x, y) => { S.joy = x === null ? null : { x, y }; }, draw: () => draw(), stepAgents: (dt) => stepAgents(dt),
+    frame: (fast) => { S.fast = !!fast; draw(); S.dirty = true; }, // 검사: 가벼운 장면 또는 원래 화질로 한 장
+    level: (i) => setMoveLevel(i), // 검사: 움직이는 동안의 화질 단계
+    orbit: () => S && S.orbit, // 검사: 둘러보기 조작(감속을 끄고 재기 위해)
+    quality: () => (S ? { fast: !!S.fast, prMove: S.prMove, mlev: S.mlev, prCap: S.prCap, pr: S.renderer ? S.renderer.getPixelRatio() : 0, frames: S.frames || 0, fastFrames: S.fastFrames || 0, ao: !S.fast && !!(S.gtao && S.gtao.enabled) } : null) };
 })(window);
