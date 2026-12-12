@@ -169,6 +169,8 @@ input[type="text"]:focus,input[type="number"]:focus,select:focus,textarea:focus{
 .aleg i{flex:1 1 0}
 .alegt{display:flex;justify-content:space-between;font-size:10px;color:var(--mute);font-variant-numeric:tabular-nums}
 .xg .pform .lyr{display:flex;align-items:center;gap:8px;padding:4px 2px;font-size:12px}
+.xg .pform .lyr input:disabled+span{opacity:.45}
+.xg .pform .ynote{margin:6px 2px 2px;font-size:11px;line-height:1.5;color:var(--mute)}
 @media (min-width:1121px){ .trafbar{display:none!important} }
 /* 입지 분석 표의 꼬리표 */
 .tb .tg{display:inline-block;margin-left:3px;padding:0 5px;border-radius:6px;background:var(--accent-soft);color:var(--accent-ink);font-size:10px;font-weight:700;line-height:16px;vertical-align:1px}

@@ -112,13 +112,14 @@
   const XGROUPS = [
     { k: 'shade', name: '음영분석', ic: 'sun', sw: true },
     { k: 'obj', name: '3D 오브젝트', ic: 'traffic', sw: true },
+    { k: 'yard', name: '외부공간 추정', ic: 'spark', sw: true, ctx: true }, // 실제 지역에서만: 빈 땅을 주차장·광장·조경으로 어림한 시범 기능(처음에는 꺼 둠)
     { k: 'lyr', name: '레이어', ic: 'layers' },
   ];
   const BUILD_USES = C.USE_ORDER.filter((k) => C.BLD_DEFAULT[k]); // 건물을 세우는 용도(공원·광장 같은 열린 용도 제외)
   const FURN = ['light', 'bench', 'busstop', 'bollard', 'bikerack', 'pm', 'smartpole', 'transformer', 'hydrant'];
   const SCENE_NAME = { standard: '도시(가상)', oldtown: '구도심(가상)', random: '임의생성(가상)', blank: '빈 대상지', import: '지도 캡처', real: '실제 지역' };
   ui.palOpen = { site: true, road: false, bld: false, furn: false, land: false };
-  ui.xOpen = { shade: false, obj: false, lyr: false }; // 보기 묶음은 도구 묶음과 따로 펼친다
+  ui.xOpen = { shade: false, obj: false, yard: false, lyr: false }; // 보기 묶음은 도구 묶음과 따로 펼친다
   const VNAME = { '2d': '평면', '3d': '3D', sec: '단면' };
   /* 화면마다 표현(채색·선 도면)을 따로 고르는 픽토그램 한 쌍(평면·3D 이름표 옆, 단면 머리줄) */
   const vmodeHTML = (k) => `<span class="seg mode vmode" role="group" aria-label="${VNAME[k]} 표현">` +
@@ -178,6 +179,7 @@
     h += '<div class="psec pvsec" role="heading" aria-level="2">보기·분석</div>'; // 음영분석·3D 오브젝트·레이어와 맨 아래 화면 배치·표현 다섯
     // 음영분석 · 3D 오브젝트 · 레이어: 펼치는 묶음(넓은 화면). 앞의 둘은 펼치지 않고도 켜고 끄는 스위치가 머리에 있다
     XGROUPS.forEach((g) => {
+      if (g.ctx && !(app.P && app.ctxData())) return;
       h += `<div class="pgrp xg" data-grp="${g.k}"><div class="pgx"><button class="pgh" data-act="palgrp" data-arg="${g.k}" aria-expanded="false" title="${g.name}">${icon(g.ic, 17)}<b><span class="lg">${g.name}</span><span class="sm">${g.name}</span></b><i class="pgv"></i>${icon('right', 13)}</button>` +
         (g.sw ? `<button class="psw" role="switch" aria-checked="false" data-act="xsw" data-arg="${g.k}" aria-label="${g.name} 켜기" data-tip="${g.name} 켜기"><i></i></button>` : '') +
         `</div><div class="pgb"><div class="pgi"><div class="pform" data-xbody="${g.k}"></div></div></div></div>`;
@@ -236,6 +238,8 @@
   ui.palReveal = function (tool, placeType) { const k = palGroupOf(tool, placeType); if (k) palOnly(k); };
   ui.palette = function () {
     const st = app.state, P = app.P;
+    // 실제 지역이 생기거나 사라지면 그때만 나오는 묶음(외부공간 추정)을 위해 왼쪽 메뉴를 다시 짓는다
+    if (app.D && !!(app.ctxData && app.ctxData()) !== !!document.querySelector('#palette .pgrp[data-grp="yard"]')) ui.buildPalette();
     const cur = st.tool === 'road' ? 'road:' + st.roadPreset : st.tool === 'build' ? 'build:' + st.buildUse : st.tool === 'place' ? 'place:' + st.placeType : 'tool:' + st.tool;
     $$('[data-pal]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.pal === cur ? 'true' : 'false'));
     { const inner = st.tool === 'road' && C.PRESETS[st.roadPreset] && C.PRESETS[st.roadPreset].inner, ik = inner ? st.roadPreset : 'estate4', sh = st.innerShape[ik] || C.PRESETS[ik].shape;
@@ -281,6 +285,8 @@
       el._stale = false;
       if (k === 'shade') { const f = mkForm(); el._form = f; el.innerHTML = sunFields(f, true, true) + anaHTML(); }
       else if (k === 'obj') el.innerHTML = objHTML();
+      else if (k === 'yard') el.innerHTML = [['yardPk', '주차장'], ['yardPz', '광장·마당'], ['yardGr', '조경']].map(([lk, n]) => `<label class="lyr"><input type="checkbox" data-layer="${lk}"${st.layers[lk] ? ' checked' : ''}${st.layers.yard ? '' : ' disabled'}><span>${n}</span></label>`).join('') +
+        '<p class="ynote">지도에서 삽입한 지역의 빈 땅을 건물 유형에 따라 어림해 채운 시범 기능입니다. 실제와 다른 곳이 많습니다.</p>';
       else el.innerHTML = layerRows().map(([lk, n]) => `<label class="lyr"><input type="checkbox" data-layer="${lk}"${st.layers[lk] ? ' checked' : ''}><span>${n}</span></label>`).join('');
     });
     ui.trafficCounts();
@@ -300,8 +306,8 @@
     const shOn = !!st.layers.shadows, allLine = app.modeOf('2d') === 'line' && app.modeOf('3d') === 'line';
     $$('#palette .psw[data-act="xsw"]').forEach((b) => {
       const k = b.dataset.arg;
-      const on = k === 'shade' ? shOn && !allLine : !!st.traffic.on;
-      const live = k === 'shade' ? shOn : !!st.traffic.on;
+      const on = k === 'shade' ? shOn && !allLine : k === 'yard' ? !!st.layers.yard : !!st.traffic.on;
+      const live = k === 'shade' ? shOn : k === 'yard' ? !!st.layers.yard : !!st.traffic.on;
       if (xWas[k] && !live && ui.xOpen[k]) { // 기능을 끄면 펼쳐 둔 메뉴도 접는다(스위치·레이어·자판 어느 쪽으로 꺼도)
         ui.xOpen[k] = false;
         const g = b.closest('.pgrp'); if (g) { g.classList.remove('open'); const hb = $('.pgh', g); if (hb) hb.setAttribute('aria-expanded', 'false'); }
@@ -309,7 +315,7 @@
       xWas[k] = live;
       b.setAttribute('aria-checked', on ? 'true' : 'false');
       b.disabled = k === 'shade' && allLine;
-      b.dataset.tip = k === 'shade' ? (allLine ? '선 도면에서는 그림자를 그리지 않습니다' : shOn ? '그림자 끄기' : '그림자 켜기') : st.traffic.on ? '사람·차량 끄기(3D)' : '사람·차량 보이기(3D)';
+      b.dataset.tip = k === 'shade' ? (allLine ? '선 도면에서는 그림자를 그리지 않습니다' : shOn ? '그림자 끄기' : '그림자 켜기') : k === 'yard' ? (st.layers.yard ? '외부공간 추정 끄기' : '외부공간 추정 보이기(시범)') : st.traffic.on ? '사람·차량 끄기(3D)' : '사람·차량 보이기(3D)';
     });
     // 음영분석 머리의 날짜·시각(동지 12:00 등)은 켜 있을 때만
     const g = $('#palette .pgrp.xg[data-grp="shade"] .pgv'); if (g) g.textContent = shOn && !allLine ? shadeLabel(app.P.settings) : '';
@@ -317,7 +323,7 @@
   const layerRows = () => {
     const rows = [['buildings', '건물'], ['trees', '수목'], ['furniture', '가로시설물·가로등·전주'], ['shadows', '그림자(채색에서만)'], ['labels', '글자(도로·용도 이름, 평면)'], ['utilities', '지하시설(평면에 표시, 3D는 투시)']];
     if (app.underlay) rows.push(['underlay', '지도 밑그림 겹쳐 보기(평면)']);
-    if (app.ctxData()) { rows.push(['ctx', '현황 건물(실제 지역)']); rows.push(['yardPk', '외부공간(추정) · 주차장'], ['yardPz', '외부공간(추정) · 옥외공간(광장·마당)'], ['yardGr', '외부공간(추정) · 조경']); if (app.ctxData().par.length) rows.push(['parcels', '지적(필지 경계·지목)']); }
+    if (app.ctxData()) { rows.push(['ctx', '현황 건물(실제 지역)']); rows.push(['yard', '외부공간 추정(시범)'], ['yardPk', '외부공간 추정 · 주차장'], ['yardPz', '외부공간 추정 · 광장·마당'], ['yardGr', '외부공간 추정 · 조경']); if (app.ctxData().par.length) rows.push(['parcels', '지적(필지 경계·지목)']); }
     return rows;
   };
   const swb = (act, arg, on, label) => `<button class="psw sm" role="switch" aria-checked="${on ? 'true' : 'false'}" data-act="${act}"${arg ? ` data-arg="${arg}"` : ''} aria-label="${label}"><i></i></button>`;
@@ -1491,7 +1497,7 @@
     const L = app.state.layers;
     const rows = [['buildings', '건물'], ['trees', '수목'], ['furniture', '가로시설물·가로등·전주'], ['shadows', '그림자(채색에서만)'], ['labels', '글자(도로·용도 이름, 평면)'], ['utilities', '지하시설(평면에 표시, 3D는 투시)']];
     if (app.underlay) rows.push(['underlay', '지도 밑그림 겹쳐 보기(평면)']);
-    if (app.ctxData()) { rows.push(['ctx', '현황 건물(실제 지역)']); rows.push(['yardPk', '외부공간(추정) · 주차장'], ['yardPz', '외부공간(추정) · 옥외공간(광장·마당)'], ['yardGr', '외부공간(추정) · 조경']); if (app.ctxData().par.length) rows.push(['parcels', '지적(필지 경계·지목)']); }
+    if (app.ctxData()) { rows.push(['ctx', '현황 건물(실제 지역)']); rows.push(['yard', '외부공간 추정(시범)'], ['yardPk', '외부공간 추정 · 주차장'], ['yardPz', '외부공간 추정 · 광장·마당'], ['yardGr', '외부공간 추정 · 조경']); if (app.ctxData().par.length) rows.push(['parcels', '지적(필지 경계·지목)']); }
     ui.pop(anchor, '<div class="pt2">보이는 요소</div>' + rows.map(([k, n]) => `<label class="lyr"><input type="checkbox" data-layer="${k}"${L[k] ? ' checked' : ''}><span>${n}</span></label>`).join(''), 'narrow');
   }
   /* 프로젝트 메뉴: 새로 만들기·열기·저장 / 내보내기 / 초기화·전체 지우기. 계획 전체에 걸친 일은 모두 여기에 모은다 */
@@ -1557,7 +1563,7 @@
   function morePop(anchor) {
     const L = app.state.layers;
     const rows = [['buildings', '건물'], ['trees', '수목'], ['furniture', '가로시설물'], ['shadows', '그림자'], ['labels', '글자'], ['utilities', '지하시설']];
-    if (app.ctxData()) { rows.push(['ctx', '현황 건물']); rows.push(['yardPk', '외부공간 · 주차장'], ['yardPz', '외부공간 · 광장·마당'], ['yardGr', '외부공간 · 조경']); if (app.ctxData().par.length) rows.push(['parcels', '지적']); }
+    if (app.ctxData()) { rows.push(['ctx', '현황 건물']); rows.push(['yard', '외부공간 추정(시범)']); if (app.ctxData().par.length) rows.push(['parcels', '지적']); }
     if (app.underlay) rows.push(['underlay', '지도 밑그림']);
     const it = (act, ic, name) => `<button class="mi" data-act="${act}">${icon(ic, 16)}<span><b>${name}</b></span></button>`;
     ui.pop(anchor, '<div class="pt2">보이는 요소</div><div class="grid2">' + rows.map(([k, n]) => `<label class="lyr"><input type="checkbox" data-layer="${k}"${L[k] ? ' checked' : ''}><span>${n}</span></label>`).join('') + '</div><hr>' +
@@ -1824,6 +1830,7 @@
       '<li><b>내보내기</b>는 프로젝트 메뉴에서 합니다. 평면도와 가로 단면은 벡터(SVG)로 나가며 지금 표현(채색·선 도면)을 따릅니다. 인쇄 치수는 평면 1:1000, 단면 1:100이며 축척 막대·방위표가 함께 들어갑니다. 건물·도로(차도·보도·노면 표시·연석)·수목·가로등·시설물·이름 등이 레이어로 나뉘어 Inkscape·Illustrator에서 따로 고를 수 있고, 3D 모델의 OBJ는 갈래마다 그룹(라이노에서는 레이어)으로 나뉩니다.</li>' +
       '<li><b>화면 축척</b>: 평면 오른쪽 아래의 1:N을 눌러 숫자를 넣고 Enter를 누르면 그 축척으로 맞춥니다(모니터 96dpi 기준). 3D의 방위표(N·E·S·W)를 누르면 북쪽이 위로 오게 돌립니다.</li>' +
       '<li><b>3D 오브젝트</b>: 왼쪽 메뉴 [3D 오브젝트]의 스위치로 켜고, 보행자·차량·개인형 이동장치(자전거도로의 자전거·킥보드)의 밀도를 막대로 조절합니다.</li>' +
+      '<li><b>외부공간 추정(시범)</b>: 지도에서 삽입한 지역에서 왼쪽 메뉴 [외부공간 추정]의 스위치를 켜면, 현황 건물 둘레의 빈 땅을 건물 유형에 따라 주차장(주차면·차량)·광장·마당·조경(수목)으로 어림해 채웁니다. 자료에 없는 것을 그린 추정이라 실제와 다른 곳이 많아 처음에는 꺼져 있습니다. 펼치면 주차장·광장·마당·조경을 따로 끌 수 있습니다.</li>' +
       '<li><b>음영분석</b>: 왼쪽 메뉴 [음영분석]의 스위치로 그림자를 켜고 시각·날짜(춘분·하지·추분·동지)·위도를 바꿉니다. 조도분석에서 태양 궤적도·일조시간·가로등 조도를 켜고, 건물을 하나 고르면 속성에 그 건물의 태양궤적도(스테레오 투영)와 동지 일조시간이 나오고, 궤적도의 해를 끌면 시각이 바뀝니다. 스위치를 끄면 궤적도·일조시간·조도도 함께 꺼집니다.</li>' +
       '<li><b>회전교차로</b>: [도로]의 회전교차로를 고른 뒤 교차점·도로 위·빈터(획지 안)를 누릅니다. 빈터에 둔 회전교차로는 가운데로 도로를 그려 잇습니다. 단지 안 길끼리 만나는 곳에는 소형 회전교차로(지름 16m 안팎)가 섭니다.</li>' +
       '<li><b>단지 안 길</b>: [도로] 목록의 단지내도로(기본 4m)·오솔길(2m)은 획지 안에 그리는 길로, 가구를 나누지 않습니다. 고르면 바로 아래에 나오는 단추로 모양을 꺾은선·모서리 둥글게·곡선(찍은 점을 지나는 베지에 곡선) 가운데 고르고, 기존 도로에 닿게 그리면 진출입로(어귀의 연석 곡선)가 됩니다. 다른 길과 만나지 않아도 됩니다. 지나는 자리의 건물은 길 가장자리에서 1m(오솔길 0.5m) 물러납니다. 폭·모양·모서리 반지름은 속성에서, 점은 [이동] 도구로 끌어 고칩니다.</li>' +
@@ -1968,7 +1975,8 @@
         }
       }
       else if (a === 'obj') acts.traffic();
-      ui.xRefresh();
+      else if (a === 'yard') { app.state.layers.yard = !app.state.layers.yard; app.derive(); app.rebuild3d(); app.invalidate(7); ui.top(); if (app.state.layers.yard && !ui.xOpen.yard) { ui.xOpen.yard = true; ui.palette(); } }
+      ui.xRefresh(true);
     },
     ana(a) { // 조도분석 켜고 끄기
       const A = app.state.ana; A[a] = !A[a];
@@ -2351,7 +2359,7 @@
       const ri = e.target.closest && e.target.closest('[data-act-input="bldrot"]');
       if (ri) { const v = parseFloat(ri.value); app.bldXform(ri.dataset.arg, 'rotset', isFinite(v) ? v : 0); return; }
       const ly = e.target.closest('[data-layer]');
-      if (ly) { app.state.layers[ly.dataset.layer] = ly.checked; if (/^yard/.test(ly.dataset.layer)) app.derive(); ui.top(); app.rebuild3d(); app.invalidate(7); return; } // 외부공간: 수목·이름표까지 다시 계산
+      if (ly) { app.state.layers[ly.dataset.layer] = ly.checked; if (/^yard/.test(ly.dataset.layer)) { app.derive(); ui.xRefresh(true); } ui.top(); app.rebuild3d(); app.invalidate(7); return; } // 외부공간: 수목·이름표까지 다시 계산
       const ss = e.target.closest('[data-secshow]');
       if (ss) { setSecShow(ss.dataset.secshow, ss.checked); return; }
       if (e.target.classList && e.target.classList.contains('palsp')) { app.state.treeSpecies = e.target.value; if (e.target.closest('#pop')) ui.closePop(); app.setTool('place', 'tree'); }

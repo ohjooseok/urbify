@@ -1,4 +1,4 @@
-"""v27 외부공간(현황 추정, yard.js): 지도에서 삽입한 현황 건물 둘레의 빈 땅을 주차장·광장·마당·조경으로 채우기.
+"""v27 외부공간 추정(시범, yard.js; 처음에는 꺼 둠, 왼쪽 [외부공간 추정] 스위치): 지도에서 삽입한 현황 건물 둘레의 빈 땅을 주차장·광장·마당·조경으로 채우기.
 브이월드 꼴 가상 자료 두 곳(gen_vworld.py: 건물+지적 400m, 작은 집이 빽빽한 지역 네 조각)으로 대상지를 만들고 확인한다:
 겹침(현황 건물·도로·가구 밖·갈래끼리), 주차면·차량·수목의 자리, 같은 결과(결정성), 레이어 체크박스 세 개,
 가구에 건물을 놓으면 그 획지를 뺌·되돌리기, 저장 후 다시 열기, 3D·선 도면, 계산 시간, 오류 없음"""
@@ -76,9 +76,17 @@ async def area(pg, name, files, strict=True):
     if files.get('par'):
         await pg.locator('#rlFile').set_input_files(str(D / files['par'])); await pg.wait_for_timeout(600)
     await pg.locator('#rlGo').click(); await pg.wait_for_timeout(3000)
-    info = await ev("(() => { const a = UDS.app, cx = a.ctxData(); return { bld: cx && cx.bld.length, par: cx && cx.par.length, roads: a.P.roads.length, blocks: a.D.blocks.length, layers: [a.state.layers.yardPk, a.state.layers.yardPz, a.state.layers.yardGr] }; })()")
+    info = await ev("(() => { const a = UDS.app, cx = a.ctxData(); return { bld: cx && cx.bld.length, par: cx && cx.par.length, roads: a.P.roads.length, blocks: a.D.blocks.length, layers: [a.state.layers.yardPk, a.state.layers.yardPz, a.state.layers.yardGr], yard: a.state.layers.yard, est: !!a.D.yard }; })()")
     print(name, 'project:', info)
-    check(f'{name}: real area made with the three open-space layers on', info['bld'] and info['bld'] > 20 and info['layers'] == [True, True, True], info)
+    check(f'{name}: real area made with the three open-space kinds ready', info['bld'] and info['bld'] > 20 and info['layers'] == [True, True, True], info)
+    if not info['yard']:
+        # 시범 기능이라 처음에는 꺼 둠: 왼쪽 [외부공간 추정]의 스위치로 켠다
+        check(f'{name}: the open-space estimate is off at first', info['est'] is False, info)
+        sw = pg.locator('#palette .psw[data-act="xsw"][data-arg="yard"]')
+        check(f'{name}: a switch for it in the left panel', await sw.count() == 1)
+        await sw.click(); await pg.wait_for_timeout(1500)
+        on = await ev("[UDS.app.state.layers.yard, !!UDS.app.D.yard, document.querySelector('#palette .psw[data-arg=\"yard\"]').getAttribute('aria-checked'), document.querySelectorAll('#palette [data-xbody=\"yard\"] input[data-layer]:not([disabled])').length, !!document.querySelector('#palette [data-xbody=\"yard\"] .ynote')]")
+        check(f'{name}: the switch turns it on and opens its three kinds with a note', on == [True, True, 'true', 3, True], on)
     r = await ev(AUDIT)
     print(name, 'yard:', json.dumps({k: r[k] for k in r if k != 'ex'}, ensure_ascii=False))
     if r.get('ex'): print(name, 'examples:', r['ex'])
@@ -164,6 +172,12 @@ async def main():
             check('and on again', await ev("UDS.app.state.layers.yardPk === true && (" + DRAWN + ")().pk > 0"))
             await pg.keyboard.press('Escape')
 
+        # 왼쪽 스위치로 끄고 다시 켜기
+        await pg.locator('#palette .psw[data-act="xsw"][data-arg="yard"]').click(); await pg.wait_for_timeout(800)
+        offsw = await ev("[UDS.app.state.layers.yard, !!UDS.app.D.yard, UDS.app.D.trees.filter((t) => t.kind === 'yard').length, (" + DRAWN + ")().pk]")
+        check('the left switch turns the whole estimate off (no ground, trees or parked cars)', offsw[0] is False and offsw[1] is False and offsw[2] == 0 and offsw[3] == base['pk'], offsw)
+        await pg.locator('#palette .psw[data-act="xsw"][data-arg="yard"]').click(); await pg.wait_for_timeout(800)
+        check('and on again, the same', (await ev(AUDIT))['sig'] == r['sig'])
         # 가구에 건물을 놓으면: 그 획지는 외부공간에서 빠지고, 되돌리면 돌아온다
         before = await ev(f"(() => {{ const s = UDS.app.D.yard.blocks.get('{big}'); return s ? Math.round(s.open) : null; }})()")
         lot = await ev(f"""(() => {{ const a = UDS.app; const L = a.D.lots.filter((l) => l.blockId === '{big}' && l.use === 'vacant'); L.sort((p, q) => Math.abs(UDS.U.polyArea(q.poly)) - Math.abs(UDS.U.polyArea(p.poly))); const l = L[0];
@@ -183,7 +197,7 @@ async def main():
         # 저장 후 다시 열기
         js = await ev("JSON.stringify(UDS.app.exportProject())")
         await ev("UDS.app.load(UDS.Model.scenes.standard.make())"); await pg.wait_for_timeout(500)
-        check('a scene without existing buildings has no open-space estimate', await ev("!UDS.app.D.yard"))
+        check('a scene without existing buildings has no open-space estimate and no switch for it', await ev("!UDS.app.D.yard && !document.querySelector('#palette .psw[data-arg=\"yard\"]')"))
         await ev("(t) => UDS.app.load(JSON.parse(t))", js); await pg.wait_for_timeout(1200)
         again = await ev(AUDIT)
         check('saved and opened again: the same open space', again.get('sig') == r['sig'], (r['sig'], again.get('sig')))

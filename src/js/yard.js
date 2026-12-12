@@ -698,6 +698,7 @@
     const cx = D.ctxData, V = D.ctxV, X = UDS.Ctx, pc = PC();
     if (!cx || !V || !X || !pc) return;
     const Ls = (app && app.state && app.state.layers) || {};
+    if (!Ls.yard) return; // 외부공간 추정(시범): 왼쪽 [외부공간 추정] 스위치·레이어로 켤 때만(처음에는 꺼 둠, 2026-12-12)
     const show = { pk: Ls.yardPk !== false, pz: Ls.yardPz !== false, gr: Ls.yardGr !== false }; // 보이는 요소: 주차장 · 옥외공간(광장·마당) · 조경
     if (!show.pk && !show.pz && !show.gr) return; // 셋 다 끄면 수목·이름표도 예전대로
     const fac = app && app.ctxFac ? app.ctxFac() : null;
